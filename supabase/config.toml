@@ -1,0 +1,5 @@
+project_id = "savdo-daftari"
+
+[functions.api]
+# The app signs in with Telegram's initData, checked inside the function, not with a Supabase login.
+verify_jwt = false

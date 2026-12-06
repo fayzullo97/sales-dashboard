@@ -1,0 +1,6 @@
+.env
+supabase/.env
+supabase/.temp/
+.wrangler/
+node_modules/
+.DS_Store

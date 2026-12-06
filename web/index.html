@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Savdo daftari ilovasi</title>
+<script src="https://telegram.org/js/telegram-web-app.js?59"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<style>
+/* VOICE: calm, money-first, one-thumb phone app.
+   IDEA: a Telegram mini app — grouped iOS-style lists, bottom tab bar, bottom sheets with one main button.
+   PICTURE: the month's revenue figure and its daily bars on the first screen.
+   COLOUR and TYPE: Telegram theme variables when inside Telegram, otherwise the GAI tokens (Inter, #335cff).
+   LAYOUT: phone frame on desktop, full screen on phones; header, scrolling screen, tab bar. */
+:root{color-scheme:light dark;
+--bg:var(--tg-theme-bg-color,light-dark(#fff,#1c1c1d));--bg2:var(--tg-theme-secondary-bg-color,light-dark(#f2f2f7,#000));
+--ink:var(--tg-theme-text-color,light-dark(#171717,#fff));--sub:var(--tg-theme-hint-color,light-dark(#7b7b80,#98989e));
+--pri:var(--tg-theme-button-color,light-dark(#335cff,#4d82ff));--pri-t:var(--tg-theme-button-text-color,#fff);
+--line:light-dark(#e5e5ea,#2c2c2e);--weak:light-dark(#f2f2f7,#2c2c2e);--good:light-dark(#1a9d57,#3ddc84);--bad:light-dark(#e5303f,#ff5c69);--warn:light-dark(#c46a00,#ffb347);
+--tint:light-dark(#ebf0ff,#1f2a55);
+/* room for Telegram's own Close / menu buttons in full-screen mode; Telegram sets these variables; 52px only applies outside Telegram */
+--top:calc(var(--tg-safe-area-inset-top,env(safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,52px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:light-dark(#e9e9ee,#0b0b0c);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
+button,input,select{font:inherit;color:inherit}[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{position:relative;width:min(100vw,414px);height:min(100dvh,860px);background:var(--bg2);border-radius:36px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 40px 80px -24px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.06)}
+@media(max-width:520px),(max-height:700px){body{display:block}.app{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+.top{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:calc(var(--top) + 6px) 8px 6px;background:var(--bg2)}
+.top h1{margin:0;font-size:17px;line-height:22px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{display:block;text-align:center;color:var(--sub);font-size:12px;line-height:16px;font-weight:400}
+.ib{width:44px;height:44px;border:0;border-radius:22px;background:none;color:var(--pri);font-size:22px;display:grid;place-items:center;cursor:pointer}
+.ib:active{background:var(--weak)}
+#scr{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 24px;scroll-padding-top:8px}
+.tab{display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tab button{border:0;background:none;display:grid;justify-items:center;gap:2px;padding:4px 0;color:var(--sub);font-size:11px;line-height:13px;font-weight:500;cursor:pointer}
+.tab i{font-size:24px;line-height:28px}.tab button[aria-current]{color:var(--pri)}
+</style>
+<div class="app" id="app">
+<header class="top"><span><button class="ib" id="back" aria-label="Orqaga" hidden><i class="ri-arrow-left-s-line"></i></button></span>
+<h1><span id="ttl">Umumiy</span><small id="tsub"></small></h1>
+<span><button class="ib" id="hact" hidden></button></span></header>
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px -16px 12px;padding:0 16px}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:17px;border:0;background:var(--bg);color:var(--ink);font-weight:500;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--pri);color:var(--pri-t)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:light-dark(#ebebeb,#262626);margin-bottom:12px}
+.seg button{height:32px;border:0;border-radius:6px;background:none;font-weight:500;font-size:14px;cursor:pointer;color:light-dark(#5c5c5c,#a3a3a3);transition:background-color .15s,color .15s}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#171717);color:light-dark(#171717,#fff);box-shadow:0 6px 10px rgba(14,18,27,.06),0 2px 4px rgba(14,18,27,.03),0 0 0 1px light-dark(transparent,#333)}
+.card{background:var(--bg);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:14px 16px 4px;font-size:13px;color:var(--sub);font-weight:500}
+.hero{padding:16px}.hero p{margin:0;color:var(--sub);font-size:13px}
+.big{font-size:clamp(30px,9vw,38px);line-height:1.1;font-weight:600;letter-spacing:-.02em;margin:4px 0 2px}.big span{font-size:17px;font-weight:500;color:var(--sub);letter-spacing:0}
+.dl{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:500;padding:2px 8px;border-radius:10px}.dl.up{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}.dl.dn{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.mini div{padding:12px 16px}.mini div+div{border-left:1px solid var(--line)}.mini span{display:block;color:var(--sub);font-size:12px}.mini b{font-weight:600;font-size:16px}
+.mini a{color:var(--pri);font-size:12px;text-decoration:none;font-weight:500;cursor:pointer}
+.bars{position:relative;display:flex;align-items:flex-end;gap:2px;height:132px;padding:8px 16px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.btip{position:absolute;top:-6px;z-index:2;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 8px;font-size:12px;line-height:16px;white-space:nowrap;pointer-events:none;text-align:center}.btip b{display:block;font-weight:600}
+.bars.drag i{transition:none}
+.bars button{flex:1;height:100%;border:0;padding:0;background:none;display:flex;align-items:flex-end;cursor:pointer}
+.bars i{display:block;width:100%;border-radius:3px 3px 1px 1px;background:light-dark(#c6d4ff,#33447a);min-height:2px}
+.bars button[aria-pressed=true] i{background:var(--pri)}
+.bx{display:flex;justify-content:space-between;padding:6px 16px 12px;color:var(--sub);font-size:11px}
+.bsel{padding:0 16px;font-size:13px;color:var(--sub);min-height:18px}.bsel b{color:var(--ink);font-weight:600}
+</style>
+<main id="scr"></main>
+<nav class="tab" aria-label="Boʻlimlar">
+<button data-tab="home"><i class="ri-home-5-line"></i>Umumiy</button>
+<button data-tab="sales"><i class="ri-shopping-bag-3-line"></i>Savdo</button>
+<button data-tab="products"><i class="ri-price-tag-3-line"></i>Mahsulotlar</button>
+<button data-tab="stock"><i class="ri-archive-stack-line"></i>Ombor</button>
+</nav>
+<style>
+.ls{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 16px;min-height:52px;width:100%;border:0;background:none;text-align:left;cursor:pointer;position:relative}
+.row.go{grid-template-columns:minmax(0,1fr) auto 14px}.row.rk{grid-template-columns:22px minmax(0,1fr) auto}
+.row+.row,.ls>li+li .row,.row+details,details+details{border-top:1px solid var(--line)}
+.row:active{background:var(--weak)}
+.row b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .r{text-align:right}.row .r small{text-align:right}
+.ch2::after{content:"\ea6e";font-family:remixicon;color:var(--sub);font-size:18px}
+.rk>em{font-style:normal;color:var(--sub);font-size:13px}
+.share{height:4px;border-radius:2px;background:var(--weak);margin-top:6px;overflow:hidden}.share i{display:block;height:100%;background:var(--pri)}
+details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+details>summary.row{grid-template-columns:minmax(0,1fr) auto 16px}
+details>summary.row::after{content:"\ea4e";font-family:remixicon;color:var(--sub);font-size:18px;transition:transform .15s}
+details[open]>summary.row::after{transform:rotate(180deg)}
+.sec{padding:10px 16px 6px;font-size:13px;color:var(--sub);font-weight:500;display:flex;justify-content:space-between}
+.sec.lg{background:var(--weak);padding:10px 16px}
+.lines{padding:0 16px 8px}.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px dashed var(--line);width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left;cursor:pointer}
+.ln span{font-size:14px}.ln small{display:block;color:var(--sub);font-size:12px}
+.add{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--pri);font-weight:500;padding:8px 0 4px;cursor:pointer;font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:500;padding:1px 7px;border-radius:8px;background:var(--weak);color:var(--sub)}
+.badge.dn{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}.badge.w{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.search{position:sticky;top:-4px;z-index:2;background:var(--bg2);padding:4px 0 10px}
+.search label{display:flex;align-items:center;gap:8px;height:38px;border-radius:10px;background:light-dark(#e3e3e8,#1c1c1d);padding:0 10px;color:var(--sub)}
+.search input{flex:1;border:0;background:none;outline:0;font-size:16px;color:var(--ink)}
+.qin::-webkit-inner-spin-button,.f input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.qin,.f input[type=number]{-moz-appearance:textfield}
+.lgh{background:var(--weak);min-height:44px!important;padding:8px 16px!important}.lgh b{font-size:13px;color:var(--sub)}.lgh .num{font-size:13px;color:var(--sub)}
+.it .f.wide{padding-right:44px}
+.qin{width:84px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);text-align:right;padding:0 10px;font-size:16px}
+.qin:focus{outline:2px solid var(--pri);outline-offset:-1px}.qin.ch{border-color:var(--pri);background:var(--tint)}
+.empty{padding:28px 16px;text-align:center;color:var(--sub)}
+.savebar{position:sticky;bottom:0;padding:10px 0 0;background:linear-gradient(transparent,var(--bg2) 30%)}
+.mb{width:100%;height:50px;border:0;border-radius:12px;background:var(--pri);color:var(--pri-t);font-weight:600;font-size:16px;cursor:pointer}
+.mb:disabled{opacity:.5}.tg .mb.tgm{display:none}
+.note{color:var(--sub);font-size:12px;text-align:center;padding:4px 8px 0}
+</style>
+<style>
+.fab{position:absolute;right:16px;bottom:calc(var(--navh,64px) + 12px);z-index:5;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:28px;background:var(--pri);color:var(--pri-t);font-weight:600;font-size:15px;cursor:pointer;box-shadow:0 8px 20px -6px color-mix(in srgb,var(--pri) 60%,transparent),0 2px 6px rgba(0,0,0,.12);opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .2s,transform .2s}
+.fab i{font-size:26px;line-height:1}#plist{padding-bottom:64px}.fab.on{opacity:1;transform:none;pointer-events:auto}
+.shw{position:absolute;inset:0;z-index:10;display:grid;align-items:end;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+.shw.on{opacity:1;pointer-events:auto}
+.sheet{background:var(--bg2);border-radius:16px 16px 0 0;max-height:calc(100% - var(--top) - 12px);display:grid;grid-template-rows:auto minmax(0,1fr);transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.shw.on .sheet{transform:none}
+.sh-h{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:8px;padding:8px 8px 4px 16px;position:relative}
+.sh-h::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;border-radius:3px;background:var(--line);transform:translateX(-50%)}
+.sh-h h2{margin:14px 0 4px;font-size:18px;line-height:24px;font-weight:600;display:flex;align-items:center;gap:4px}
+.sh-h h2 input{font:inherit;border:0;border-bottom:2px solid var(--pri);background:none;outline:0;width:100%}
+.sh-h p{margin:0;color:var(--sub);font-size:13px}
+.sh-b{overflow-y:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.pen{border:0;background:none;color:var(--pri);font-size:18px;width:32px;height:32px;border-radius:16px;cursor:pointer;flex:none}
+.fs{background:var(--bg);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);align-items:center;gap:12px;padding:0 16px;min-height:50px}
+.f+.f{border-top:1px solid var(--line)}
+.f span{font-size:15px}.f input,.f select{border:0;background:none;text-align:right;font-size:16px;height:48px;outline:0;width:100%}
+.f select{text-align:left;direction:rtl}.f.wide{grid-template-columns:1fr}.f.wide select{direction:ltr;text-align:left}
+.f input::placeholder{color:var(--sub)}.f .ro{color:var(--sub);text-align:right}
+.it{position:relative}.it .x{position:absolute;right:8px;top:8px;border:0;background:var(--weak);color:var(--sub);width:28px;height:28px;border-radius:14px;cursor:pointer;z-index:1}
+.hist .row{cursor:default}.danger{color:var(--bad)!important}
+.tot{display:flex;justify-content:space-between;padding:4px 4px 12px;font-weight:600}
+.toast{position:absolute;left:12px;right:12px;top:calc(var(--top) + 56px);z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;background:light-dark(#1c1c1e,#3a3a3c);color:#fff;border-radius:12px;padding:6px 6px 6px 14px;min-height:44px;font-size:14px;transform:translateY(-12px);opacity:0;pointer-events:none;transition:.2s}
+.toast.on{transform:none;opacity:1;pointer-events:auto}.toast button{border:0;background:none;color:light-dark(#8fb0ff,#8fb0ff);font-weight:600;height:32px;padding:0 10px;cursor:pointer}
+</style>
+<button class="fab" id="fab" aria-label="Yangi mahsulot" tabindex="-1"><i class="ri-add-line" aria-hidden="true"></i></button>
+<div class="shw" id="shw"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastt"></span><button id="toastu" hidden>Qaytarish</button></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const span=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const TODAY=iso(new Date());
+const MON=['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'];
+const MONL=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+const WD=['yakshanba','dushanba','seshanba','chorshanba','payshanba','juma','shanba'];
+const dS=s=>{const d=parse(s);return d.getDate()+'-'+MON[d.getMonth()]};
+const dL=s=>{const d=parse(s);return d.getDate()+'-'+MONL[d.getMonth()]+', '+WD[d.getDay()]};
+const money=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const dec=(x,k)=>String(+x.toFixed(k)).replace('.',',');const short=n=>{const a=Math.abs(n),s=n<0?'−':'';return s+(a>=1e9?dec(a/1e9,2)+' mlrd':a>=1e6?dec(a/1e6,a>=1e8?0:a>=1e7?1:2)+' mln':a>=1e3?Math.round(a/1e3)+' ming':String(Math.round(a)))};
+const pct=x=>(x*100).toFixed(Math.abs(x)<.1?1:0).replace('-','−').replace('.',',')+'%';
+const plural=(n,w)=>n+' ta '+w;
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'loc';
+const LOC_ORDER=['Ippadrom',"Qo'yliq",'Sergili','Urikzor'];
+const locRank=l=>{const i=LOC_ORDER.indexOf(l);return i<0?99:i};
+const KIND={in:'Keldi',count:'Sanaldi',out:'Hisobdan chiqarildi'};
+const SO=" soʻm";
+
+const S={products:new Map(),costs:[],stock:[],ships:new Map(),loaded:new Set()};
+let LINES=[],COST=new Map(),STK=new Map(),db=null,dl=null,canWrite=true,dlgKind=null;
+
+/* ---------- derived data ---------- */
+function rebuild(){
+  LINES=[];
+  for(const[sid,s]of S.ships){const loc=String(s.location||'Boshqa');(Array.isArray(s.lines)?s.lines:[]).forEach((l,i)=>{const price=+l.price||0,qty=+l.qty||0,p=S.products.get(l.pid);
+    LINES.push({sid,i,date:String(s.date),loc,store:String(l.store??'').trim()||'—',ord:+l.ord||0,pid:l.pid,name:String((p&&p.name)||l.name||'Nomaʼlum mahsulot'),price,qty,amt:price*qty})})}
+  LINES.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  COST=new Map();for(const c of S.costs){if(!COST.has(c.pid))COST.set(c.pid,[]);COST.get(c.pid).push(c)}
+  for(const a of COST.values())a.sort((x,y)=>x.from<y.from?-1:x.from>y.from?1:(x.at||0)-(y.at||0));
+  STK=new Map();for(const e of S.stock){if(!STK.has(e.pid))STK.set(e.pid,[]);STK.get(e.pid).push(e)}
+  for(const a of STK.values())a.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(x.at||0)-(y.at||0));
+}
+const costEntry=(pid,date)=>{const a=COST.get(pid);if(!a||!a.length)return null;let c=a[0];for(const x of a){if(x.from<=date)c=x;else break}return c};
+const costAt=(pid,date)=>{const c=costEntry(pid,date);return c?+c.price:null};
+const firstDate=pid=>{const l=LINES.find(x=>x.pid===pid);return l?l.date:null};
+function stockOf(pid){
+  const ev=STK.get(pid);if(!ev||!ev.length)return null;
+  const start=ev[0].date,days=new Map(),get=d=>{if(!days.has(d))days.set(d,{add:0,sold:0,count:null});return days.get(d)};
+  for(const e of ev){const o=get(e.date);if(e.kind==='count')o.count=+e.qty||0;else o.add+=(e.kind==='out'?-1:1)*(+e.qty||0)}
+  for(const l of LINES)if(l.pid===pid&&l.date>=start)get(l.date).sold+=l.qty;
+  let s=0;for(const d of[...days.keys()].sort()){const o=days.get(d);s+=o.add-o.sold;if(o.count!==null)s=o.count}
+  return s;
+}
+const sellOf=pid=>{const p=S.products.get(pid),v=p&&p.sell;return v!==undefined&&v!==null&&v!==''&&+v>=0?+v:null};
+const lastPrice=(pid,loc,store)=>{let any=null;for(let i=LINES.length-1;i>=0;i--){const l=LINES[i];if(l.pid!==pid)continue;if(loc&&l.loc===loc&&l.store===store)return l.price;if(any===null)any=l.price}return any};
+function range(){
+  const t=parse(TODAY),y=t.getFullYear(),m=t.getMonth();
+  if(ui.preset==='last'){const f=new Date(y,m-1,1);return{from:iso(f),to:iso(new Date(y,m,0)),label:f.getFullYear()+'-yil '+MONL[f.getMonth()]}}
+  if(ui.preset==='q'){const f=new Date(y,m-2,1);return{from:iso(f),to:TODAY,label:MONL[f.getMonth()]+' – '+MONL[m]+', '+y}}
+  if(ui.preset==='all'){const f=LINES.length?LINES[0].date:TODAY,e=LINES.length?LINES[LINES.length-1].date:TODAY;return{from:f,to:e>TODAY?e:TODAY,label:'Butun davr',all:true}}
+  if(ui.preset==='custom'){let f=ui.from||iso(new Date(y,m,1)),e=ui.to||TODAY;if(f>e)[f,e]=[e,f];return{from:f,to:e,label:dS(f)+' – '+dS(e)+', '+parse(e).getFullYear()}}
+  return{from:iso(new Date(y,m,1)),to:TODAY,label:y+'-yil '+MONL[m]+', bugungacha'};
+}
+function prevRange(r){
+  if(r.all)return null;
+  if(ui.preset==='month'){const t=parse(r.to),f=new Date(t.getFullYear(),t.getMonth()-1,1),last=new Date(t.getFullYear(),t.getMonth(),0).getDate(),d=Math.min(t.getDate(),last);return{from:iso(f),to:iso(new Date(f.getFullYear(),f.getMonth(),d)),label:'1–'+d+'-'+MONL[f.getMonth()]}}
+  if(ui.preset==='last'){const f=parse(r.from),p=new Date(f.getFullYear(),f.getMonth()-1,1);return{from:iso(p),to:iso(new Date(f.getFullYear(),f.getMonth(),0)),label:MONL[p.getMonth()]}}
+  const n=span(r.from,r.to)+1;return{from:addDays(r.from,-n),to:addDays(r.from,-1),label:'oldingi '+n+' kun'};
+}
+const sel=(r,q)=>LINES.filter(l=>l.date>=r.from&&l.date<=r.to&&(ui.loc==='all'||l.loc===ui.loc)&&(!q||(l.store+' '+l.name+' '+l.loc).toLowerCase().includes(q)));
+function tally(ls){
+  const a={rev:0,prof:0,cov:0,units:0,orders:new Set(),stores:new Set(),miss:new Set()};
+  for(const l of ls){a.rev+=l.amt;a.units+=l.qty;a.orders.add(l.date+'|'+l.loc+'|'+l.store);a.stores.add(l.loc+'|'+l.store);const c=costAt(l.pid,l.date);if(c===null)a.miss.add(l.pid);else{a.prof+=l.amt-c*l.qty;a.cov+=l.amt}}
+  return a;
+}
+const group=(ls,key)=>{const m=new Map();for(const l of ls){const k=key(l);if(!m.has(k))m.set(k,[]);m.get(k).push(l)}return m};
+const sumAmt=ls=>ls.reduce((s,l)=>s+l.amt,0);
+const byLoc=(x,y)=>locRank(x[0])-locRank(y[0])||x[0].localeCompare(y[0]);
+const where=r=>r.label+(ui.loc==='all'?'':' · '+ui.loc);
+const chains=new Map();
+function save(path,data){if(!db)return Promise.reject({code:'offline'});const run=()=>data===null?db.doc(path).delete():db.doc(path).set(data);const p=(chains.get(path)||Promise.resolve()).then(run,run);chains.set(path,p.catch(()=>{}));return p}
+function fail(e){const c=e&&e.code;toast(c==='offline'?'Internet yoʻq. Qayta urinib koʻring.':c==='quota_exceeded'?'Xotira toʻlgan. Avval eski yozuvlarni oʻchiring.':c==='not_owner'||c==='bad_init'?'Ruxsat yoʻq. Ilovani qayta oching.':'Saqlab boʻlmadi. Qayta urinib koʻring.');if(c==='invalid_argument'){canWrite=false;document.body.classList.add('ro')}}
+const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+async function setLines(sid,base,lines,msg){
+  const path='shipments/'+sid,prev=S.ships.has(sid)?clone(S.ships.get(sid)):null;
+  try{await save(path,lines.length?{date:base.date,location:base.location,source:base.source||'manual',lines}:null);toast(msg,()=>save(path,prev).catch(fail))}catch(e){fail(e)}
+}
+async function removeDoc(col,id,msg){const prev=S[col].find(x=>x.id===id);if(!prev)return;const{id:_,...data}=prev;try{await save(col+'/'+id,null);toast(msg,()=>save(col+'/'+id,clone(data)).catch(fail))}catch(e){fail(e)}}
+
+/* ---------- app shell ---------- */
+let BK=null;
+const ui={tab:'home',stack:[],preset:'month',from:'',to:'',loc:'all',smode:'day',pq:'',oq:'',bar:null,open:new Set(),shut:new Set(),edits:new Map(),sheet:null};
+const TG=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData?window.Telegram.WebApp:null;
+if(TG){try{TG.ready();TG.expand();document.body.classList.add('tg')}catch(e){}}
+const haptic=k=>{try{TG&&TG.HapticFeedback&&TG.HapticFeedback.selectionChanged()}catch(e){}};
+let tt=0;
+function toast(msg,undo){$('#toastt').textContent=msg;const u=$('#toastu');u.hidden=!undo;u.onclick=undo?()=>{hideToast();undo()}:null;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(hideToast,undo?7000:3000)}
+function hideToast(){$('#toast').classList.remove('on')}
+const PRE=[['month','Shu oy'],['last','Oʻtgan oy'],['q','3 oy'],['all','Hammasi']];
+const chips=()=>`<div class="chips" role="group" aria-label="Davr">${PRE.map(([k,t])=>`<button class="chip" data-pre="${k}" aria-pressed="${ui.preset===k}">${t}</button>`).join('')}</div>`;
+const card=(title,body,right)=>`<section class="card">${title?`<div class="ch"><span>${title}</span>${right||''}</div>`:''}${body}</section>`;
+const deltaB=(a,b)=>{if(!b)return'';const d=(a-b)/b;return`<span class="dl ${d>=0?'up':'dn'}"><i class="ri-arrow-${d>=0?'up':'down'}-line"></i>${pct(Math.abs(d))}</span>`};
+
+/* ---------- Umumiy ---------- */
+function buckets(r){
+  const end=r.to<TODAY?r.to:TODAY,n=span(r.from,end)+1,step=n>62?7:1,out=[];
+  for(let i=0;i<n;i+=step){const f=addDays(r.from,i),t=addDays(r.from,Math.min(i+step,n)-1);out.push({f,t,v:0})}
+  for(const l of sel(r,'')){const k=Math.floor(span(r.from,l.date)/step);if(out[k])out[k].v+=l.amt}
+  return{out,step};
+}
+function home(){
+  const r=range(),ls=sel(r,''),a=tally(ls),pr=prevRange(r),pa=pr?tally(sel(pr,'')):null;
+  if(!LINES.length)return chips()+card('',`<div class="empty">${S.loaded.has('shipments')?'Hali savdo yoʻq':'Yuklanmoqda…'}</div>`);
+  const m=a.cov?a.prof/a.cov:0,{out,step}=buckets(r),max=Math.max(1,...out.map(b=>b.v));
+  if(ui.bar!==null&&!out[ui.bar])ui.bar=null;BK={out,lab:b=>step===1?dL(b.f):dS(b.f)+' – '+dS(b.t)};
+  const sb=ui.bar===null?null:out[ui.bar],bl=b=>step===1?dS(b.f):dS(b.f)+' – '+dS(b.t);
+  const locs=[...group(ls,l=>l.loc)].sort(byLoc),stores=[...group(ls,l=>l.loc+'|'+l.store)].map(([k,x])=>({k,loc:x[0].loc,store:x[0].store,v:sumAmt(x)})).sort((p,q)=>q.v-p.v).slice(0,5);
+  const prods=[...group(ls,l=>l.pid)].map(([pid,x])=>({name:x[0].name,v:sumAmt(x),q:x.reduce((s,l)=>s+l.qty,0)})).sort((p,q)=>q.v-p.v).slice(0,5);
+  return chips()+
+  card('',`<div class="hero"><p>${esc(r.label)} · savdo</p><div class="big num">${short(a.rev)}<span> soʻm</span></div>${pa&&pa.rev?deltaB(a.rev,pa.rev)+` <span style="color:var(--sub);font-size:13px">${esc(pr.label)} bilan</span>`:''}</div>
+<div class="mini"><div><span>Foyda</span>${a.cov?`<b class="num">${short(a.prof)}</b><span>marja ${pct(m)}</span>`:'<b>—</b><a data-tab="products" style="display:block">Tannarx kiriting</a>'}</div><div><span>Buyurtma</span><b class="num">${a.orders.size}</b><span>${plural(a.stores.size,'doʻkon')}</span></div><div><span>Sotildi</span><b class="num">${money(a.units)}</b><span>dona</span></div></div>`)+
+  card(step===1?'Kunlik savdo':'Haftalik savdo',`<div class="bsel" id="bsel">${sb?`${esc(BK.lab(sb))}: <b class="num">${money(sb.v)} soʻm</b>`:'Kunni koʻrish uchun barmogʻingizni ustunlar boʻylab suring'}</div><div class="bars" id="bars"><div class="btip" id="btip" hidden></div>${out.map((b,i)=>`<button data-bar="${i}" aria-pressed="${ui.bar===i}" aria-label="${esc(bl(b))}: ${money(b.v)} soʻm"><i style="height:${b.v?Math.max(3,b.v/max*100):0}%"></i></button>`).join('')}</div><div class="bx"><span>${dS(out[0].f)}</span>${out.length>2?`<span>${dS(out[Math.floor(out.length/2)].f)}</span>`:''}<span>${dS(out[out.length-1].t)}</span></div>`)+
+  card('Hududlar',locs.map(([loc,x])=>{const v=sumAmt(x);return`<div class="row"><span><b>${esc(loc)}</b><div class="share"><i style="width:${v/a.rev*100}%"></i></div></span><span class="r"><b class="num">${short(v)}</b><small>${pct(v/a.rev)}</small></span></div>`}).join(''))+
+  card('Eng yaxshi doʻkonlar',stores.map((s,i)=>`<button class="row rk" data-store="${esc(s.store)}" data-loc="${esc(s.loc)}"><em>${i+1}</em><span><b>${esc(s.store)}</b><small>${esc(s.loc)}</small></span><span class="r num">${short(s.v)}</span></button>`).join(''))+
+  card('Eng koʻp sotilgan',prods.map((p,i)=>`<div class="row rk"><em>${i+1}</em><span><b>${esc(p.name)}</b><small>${money(p.q)} dona</small></span><span class="r num">${short(p.v)}</span></div>`).join(''));
+}
+
+/* ---------- Savdo ---------- */
+function sales(){
+  const r=range(),ls=sel(r,'');
+  let h=chips()+`<div class="seg" role="group" aria-label="Guruhlash"><button data-sm="day" aria-pressed="${ui.smode==='day'}">Kunlar</button><button data-sm="store" aria-pressed="${ui.smode==='store'}">Doʻkonlar</button></div>`;
+  if(!ls.length)return h+card('',`<div class="empty">Bu davrda savdo yoʻq</div>`);
+  if(ui.smode==='day'){
+    const days=[...group(ls,l=>l.date)].sort((x,y)=>x[0]<y[0]?1:-1),months=group(days,([d])=>d.slice(0,7));
+    for(const[mk,dd]of months){const t=dd.reduce((s,[,x])=>s+sumAmt(x),0);h+=`<div class="sec"><span>${MONL[+mk.slice(5)-1]} ${mk.slice(0,4)}</span><span class="num">${money(t)} soʻm</span></div>`+card('',dd.map(([d,x])=>{const locs=[...new Set(x.map(l=>l.loc))],o=new Set(x.map(l=>l.loc+'|'+l.store)).size;
+      return`<button class="row go ch2" data-day="${esc(d)}"><span><b>${dL(d)}</b><small>${esc(locs.join(', '))} · ${plural(o,'buyurtma')}</small></span><span class="r num">${money(sumAmt(x))}</span></button>`}).join(''))}
+    return h;
+  }
+  for(const[loc,ll]of[...group(ls,l=>l.loc)].sort(byLoc)){const st=[...group(ll,l=>l.store)].map(([s,x])=>({s,x,v:sumAmt(x)})).sort((p,q)=>q.v-p.v),k='g|'+loc;
+    h+=`<section class="card"><details data-g="${esc(k)}"${ui.shut.has(k)?'':' open'}><summary class="row"><span><b>${esc(loc)}</b><small>${plural(st.length,'doʻkon')}</small></span><span class="r num"><b>${short(sumAmt(ll))}</b></span></summary>${st.map(o=>{const n=new Set(o.x.map(l=>l.date)).size,last=o.x.reduce((m,l)=>l.date>m?l.date:m,'');
+      return`<button class="row go ch2" data-store="${esc(o.s)}" data-loc="${esc(loc)}"><span><b>${esc(o.s)}</b><small>${plural(n,'buyurtma')} · oxirgisi ${dS(last)}</small></span><span class="r num">${money(o.v)}</span></button>`}).join('')}</details></section>`}
+  return h;
+}
+const lineBtn=l=>{const c=costAt(l.pid,l.date);return`<button class="ln" data-line="${esc(l.sid)}" data-i="${l.i}"><span>${esc(l.name)}<small>${money(l.qty)} × ${money(l.price)}${c===null?'':` · foyda ${money(l.amt-c*l.qty)}`}</small></span><span class="num">${money(l.amt)}</span></button>`};
+function dayScreen(d){
+  const ls=LINES.filter(l=>l.date===d);if(!ls.length)return card('',`<div class="empty">Bu kunda savdo qolmadi</div>`);
+  const a=tally(ls);let h=card('',`<div class="hero"><p>${dL(d)}</p><div class="big num">${money(a.rev)}<span> soʻm</span></div><p>${plural(a.orders.size,'buyurtma')} · ${money(a.units)} dona${a.cov?' · foyda '+money(a.prof):''}</p></div>`);
+  for(const[loc,ll]of[...group(ls,l=>l.loc)].sort(byLoc)){const k='l|'+d+'|'+loc;
+    h+=`<section class="card"><details data-g="${esc(k)}"${ui.shut.has(k)?'':' open'}><summary class="row lgh"><span><b>${esc(loc)}</b></span><span class="r num">${money(sumAmt(ll))}</span></summary>${[...group(ll,l=>l.store)].sort((x,y)=>(x[1][0].ord||999)-(y[1][0].ord||999)).map(([st,sl])=>{const k2='s|'+d+'|'+loc+'|'+st;
+      return`<details data-k="${esc(k2)}"${ui.open.has(k2)?' open':''}><summary class="row"><span><b>${sl[0].ord?sl[0].ord+'. ':''}${esc(st)}</b><small>${plural(sl.length,'mahsulot')} · ${money(sl.reduce((s,l)=>s+l.qty,0))} dona</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button></div></details>`}).join('')}</details></section>`}
+  return h;
+}
+function storeScreen(loc,st){
+  const ls=LINES.filter(l=>l.loc===loc&&l.store===st);if(!ls.length)return card('',`<div class="empty">Savdo topilmadi</div>`);
+  const a=tally(ls),days=[...group(ls,l=>l.date)].sort((x,y)=>x[0]<y[0]?1:-1);
+  return card('',`<div class="hero"><p>${esc(loc)} · butun davr</p><div class="big num">${short(a.rev)}<span> soʻm</span></div><p>${plural(days.length,'buyurtma')} · ${money(a.units)} dona${a.cov?' · foyda '+short(a.prof):''}</p></div>`)+
+  card('Buyurtmalar',days.map(([d,sl])=>{const k='o|'+loc+'|'+st+'|'+d;return`<details data-k="${esc(k)}"${ui.open.has(k)?' open':''}><summary class="row"><span><b>${dL(d)}</b><small>${plural(sl.length,'mahsulot')}</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button></div></details>`}).join(''));
+}
+
+/* ---------- Mahsulotlar ---------- */
+function prodRows(){
+  return[...S.products].map(([id,p])=>{const cost=costAt(id,TODAY),sell=sellOf(id)??lastPrice(id),st=stockOf(id);
+    return{id,name:String(p.name||'Nomsiz mahsulot'),archived:!!p.archived,min:+p.min||0,cost,sell,margin:cost!==null&&sell?(sell-cost)/sell:null,stock:st}}).sort((a,b)=>a.archived-b.archived||a.name.localeCompare(b.name));
+}
+function products(){return`<div class="search"><label><i class="ri-search-line"></i><input type="search" id="pq" placeholder="Mahsulotni qidiring" value="${esc(ui.pq)}" aria-label="Mahsulotni qidirish"></label></div><div id="plist"></div>`}
+function prodList(){
+  const q=ui.pq.trim().toLowerCase(),rows=prodRows().filter(p=>!q||p.name.toLowerCase().includes(q));
+  setTimeout(syncFab,0);$('#plist').innerHTML=card('',rows.length?rows.map(p=>`<button class="row go ch2" data-prod="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${p.cost===null?'<span style="color:var(--warn)">Tannarx yoʻq</span>':'Tannarx '+money(p.cost)}${p.sell?' · sotuv '+money(p.sell):''}</small></span><span class="r">${p.archived?'<span class="badge">Arxivda</span>':p.stock!==null?`<span class="badge${p.stock<=p.min?' dn':''}">${money(p.stock)} dona</span>`:''}${p.margin!==null?`<small>${pct(p.margin)}</small>`:''}</span></button>`).join(''):`<div class="empty">${S.products.size?'Mos mahsulot topilmadi':'Mahsulotlar yuklanmoqda…'}</div>`);
+}
+
+/* ---------- Ombor ---------- */
+function stockTab(){
+  const rows=prodRows().filter(p=>!p.archived),tr=rows.filter(p=>p.stock!==null),val=tr.reduce((s,p)=>s+(p.cost!==null?Math.max(0,p.stock)*p.cost:0),0),low=tr.filter(p=>p.stock<=p.min).length;
+  return card('',`<div class="mini" style="border:0"><div><span>Kuzatilmoqda</span><b class="num">${tr.length}</b><span>${rows.length} tadan</span></div><div><span>Qiymati</span><b class="num">${short(val)}</b><span>tannarxda</span></div><div><span>Kam qolgan</span><b class="num"${low?' style="color:var(--bad)"':''}>${low}</b><span>mahsulot</span></div></div>`)+
+  `<div class="search"><label><i class="ri-search-line"></i><input type="search" id="oq" placeholder="Mahsulotni qidiring" value="${esc(ui.oq)}" aria-label="Mahsulotni qidirish"></label></div><div id="olist"></div><div class="savebar" id="osave" hidden><button class="mb tgm" data-a="savestock"></button></div>`;
+}
+function stockList(){
+  const q=ui.oq.trim().toLowerCase(),rows=prodRows().filter(p=>!p.archived&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>(b.stock!==null&&b.stock<=b.min)-(a.stock!==null&&a.stock<=a.min)||a.name.localeCompare(b.name));
+  $('#olist').innerHTML=card('',rows.length?rows.map(p=>{const e=ui.edits.has(p.id),v=e?ui.edits.get(p.id):p.stock??'';return`<label class="row" style="cursor:default"><span><b>${esc(p.name)}</b><small>${p.stock===null?'Hali sanalmagan':p.stock<=p.min?'<span style="color:var(--bad)">Kam qoldi</span>':'Hozir '+money(p.stock)+' dona'}</small></span><input class="qin num${e?' ch':''}" type="number" min="0" step="1" inputmode="numeric" data-sp="${esc(p.id)}" value="${esc(v)}" placeholder="—" aria-label="${esc(p.name)} miqdori"></label>`}).join(''):'<div class="empty">Mos mahsulot topilmadi</div>');
+  syncSave();
+}
+function syncSave(){
+  const n=ui.edits.size,b=$('#osave');if(b){b.hidden=!n;b.firstChild.textContent=`Saqlash · ${n} ta mahsulot`}
+  if(TG&&!ui.sheet){try{if(ui.tab==='stock'&&!ui.stack.length&&n){TG.MainButton.setText(`Saqlash · ${n} ta mahsulot`);TG.MainButton.show()}else TG.MainButton.hide()}catch(e){}}
+}
+async function saveStock(){
+  const ch=[...ui.edits].filter(([,v])=>v!==''&&+v>=0);if(!ch.length){ui.edits.clear();stockList();return}
+  try{await Promise.all(ch.map(([pid,v])=>save('stock/'+nid('s'),{pid,kind:'count',qty:+v,date:TODAY,note:'',at:Date.now()})));ui.edits.clear();toast(`Ombor saqlandi: ${ch.length} ta mahsulot`)}catch(e){fail(e)}
+}
+
+/* ---------- render ---------- */
+const TT={home:'Umumiy',sales:'Savdo',products:'Mahsulotlar',stock:'Ombor'};
+function render(keepScroll){
+  const sc=$('#scr'),y=sc.scrollTop,top=ui.stack[ui.stack.length-1];
+  let title=TT[ui.tab],sub='',html;
+  if(top&&top.k==='day'){title=dL(top.d);sub='Kunlik savdo';html=dayScreen(top.d)}
+  else if(top&&top.k==='store'){title=top.st;sub=top.loc;html=storeScreen(top.loc,top.st)}
+  else if(ui.tab==='home'){html=home();sub=range().label}
+  else if(ui.tab==='sales'){html=sales();sub=range().label}
+  if(ui.tab==='products'&&!top){if(!$('#plist'))sc.innerHTML=products();prodList()}
+  else if(ui.tab==='stock'&&!top){if(!$('#olist'))sc.innerHTML=stockTab();stockList()}
+  else sc.innerHTML=html;
+  $('#ttl').textContent=title;$('#tsub').textContent=sub;
+  $('#back').hidden=!top;try{if(TG){top?TG.BackButton.show():TG.BackButton.hide()}}catch(e){}
+  $('#hact').hidden=true;syncFab();
+  $$('.tab button').forEach(b=>{if(b.dataset.tab===ui.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  sc.scrollTop=keepScroll?y:0;syncSave();
+}
+function syncFab(){const f=$('#fab'),on=ui.tab==='products'&&!ui.stack.length&&canWrite&&!ui.sheet&&(()=>{const sc=$('#scr');return sc.scrollTop>24||sc.scrollHeight<=sc.clientHeight+24||!$$('#plist .row[data-prod]').length})();f.classList.toggle('on',on);f.tabIndex=on?0:-1;$('#app').style.setProperty('--navh',$('.tab').offsetHeight+'px')}
+$('#scr').addEventListener('scroll',()=>syncFab(),{passive:true});addEventListener('resize',syncFab);
+let rq=0;const schedule=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;rebuild();render(true);fillSheet()})};
+function go(tab){if(ui.tab===tab&&!ui.stack.length){$('#scr').scrollTo({top:0,behavior:'smooth'});return}ui.tab=tab;ui.stack=[];$('#scr').innerHTML='';haptic();render()}
+function push(s){ui.stack.push(s);render()}
+function back(){if(ui.sheet){closeSheet();return}if(ui.stack.length){ui.stack.pop();render()}}
+
+
+/* ---------- bottom sheets ---------- */
+function openSheet(kind,head,body,main){
+  ui.sheet=kind;
+  $('#sheet').innerHTML=`<div class="sh-h"><div>${head}</div><button class="ib" data-a="close" aria-label="Yopish" style="color:var(--sub);font-size:20px"><i class="ri-close-line"></i></button></div><form class="sh-b" id="sf" novalidate>${body}${main?`<button class="mb tgm">${main}</button>`:''}</form>`;
+  $('#shw').classList.add('on');syncFab();
+  try{if(TG){TG.BackButton.show();if(main){TG.MainButton.setText(main);TG.MainButton.show()}else TG.MainButton.hide()}}catch(e){}
+  fillSheet();
+}
+function closeSheet(){ui.sheet=null;syncFab();$('#shw').classList.remove('on');try{if(TG){TG.MainButton.hide();ui.stack.length?TG.BackButton.show():TG.BackButton.hide()}}catch(e){}syncSave()}
+const fld=(label,inner)=>`<label class="f"><span>${label}</span>${inner}</label>`;
+const numIn=(name,val,ph,step)=>`<input name="${name}" type="number" min="0" step="${step||'any'}" inputmode="${step?'numeric':'decimal'}" class="num" value="${val??''}" placeholder="${esc(ph??'—')}">`;
+
+function prodSheet(id){
+  const p=S.products.get(id);if(!p)return;const hasSales=!!firstDate(id),st=stockOf(id);
+  openSheet({k:'prod',id},`<h2><span id="pn">${esc(p.name)}</span>${canWrite?'<button type="button" class="pen" data-a="rename" aria-label="Nomini tahrirlash"><i class="ri-pencil-line"></i></button>':''}</h2><p id="psum"></p>`,
+  `<div class="fs">${fld('Tannarx, soʻm',numIn('cost',costAt(id,TODAY),'Kiritilmagan'))}${fld('Sotuv narxi, soʻm',numIn('sell',sellOf(id),lastPrice(id)??'—'))}${fld('Omborda, dona',numIn('stock',st,'Sanalmagan',1))}${fld('Kam qolganda ogohlantirish',numIn('min',+p.min||0,'0',1))}</div>
+<div class="sec">Tannarx tarixi</div><div class="fs hist" id="hist"></div>
+<div class="fs">${p.archived?'<button type="button" class="row" data-a="restore"><b style="color:var(--pri)">Qayta tiklash</b></button>':hasSales?'<button type="button" class="row" data-a="archive"><b>Arxivga olish</b><small>Savdo tarixi saqlanib qoladi</small></button>':'<button type="button" class="row" data-a="delprod"><b class="danger">Mahsulotni oʻchirish</b></button>'}</div>`,'Saqlash');
+}
+function fillSheet(){
+  const k=ui.sheet;if(!k||k.k!=='prod')return;const id=k.id,p=S.products.get(id);if(!p)return;
+  const n=$('#pn');if(n&&n.tagName==='SPAN')n.textContent=p.name;
+  const st=stockOf(id),sell=sellOf(id)??lastPrice(id);$('#psum').textContent=[st===null?'':`Omborda ${money(st)} dona`,sell?`Sotuv ${money(sell)} soʻm`:''].filter(Boolean).join(' · ');
+  const h=(COST.get(id)||[]).slice().reverse();
+  $('#hist').innerHTML=h.length?h.map((c,i)=>`<div class="row"><span><b class="num">${money(+c.price)} soʻm</b><small>${i===h.length-1?'Boshidan':dS(c.from)+' '+parse(c.from).getFullYear()+'-yildan'}</small></span><button type="button" class="pen" data-a="delcost" data-id="${esc(c.id)}" aria-label="Oʻchirish"><i class="ri-delete-bin-6-line" style="color:var(--sub)"></i></button></div>`).join(''):'<div class="row"><small>Hali kiritilmagan</small></div>';
+}
+function newProdSheet(){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
+function lineSheet(sid,i){
+  const s=S.ships.get(sid),l=s&&s.lines&&s.lines[i];if(!l)return;const name=(S.products.get(l.pid)||{}).name||l.name||'Mahsulot';
+  openSheet({k:'line',sid,i},`<h2>${esc(name)}</h2><p>${esc(l.store)} · ${esc(s.location)} · ${dS(s.date)}</p>`,`<div class="fs">${fld('Narxi, soʻm',numIn('price',+l.price||0))}${fld('Soni, dona',numIn('qty',+l.qty||0,'',1))}</div><div class="fs"><button type="button" class="row" data-a="delline"><b class="danger">Qatorni oʻchirish</b></button></div>`,'Saqlash');
+}
+const prodOpts=()=>'<option value="">Tanlang</option>'+[...S.products].filter(([,p])=>!p.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join('');
+const itemHtml=()=>`<div class="fs it"><button type="button" class="x" data-a="rmitem" aria-label="Olib tashlash"><i class="ri-close-line"></i></button><label class="f wide"><select name="pid" aria-label="Mahsulot">${prodOpts()}</select></label>${fld('Narxi, soʻm',numIn('price',''))}${fld('Soni, dona',numIn('qty','','',1))}</div>`;
+function addSheet(d,loc,st){openSheet({k:'add',d,loc,st},`<h2>Mahsulot qoʻshish</h2><p>${esc(st)} · ${esc(loc)} · ${dL(d)}</p>`,`<div id="items">${itemHtml()}</div><button type="button" class="add" data-a="additem" style="margin:0 0 8px"><i class="ri-add-line"></i>Yana mahsulot</button><div class="tot"><span>Jami</span><span class="num" id="stot">0 soʻm</span></div>`,'Saqlash')}
+const items=()=>$$('#items .it').map(r=>({pid:r.querySelector('[name=pid]').value,price:+r.querySelector('[name=price]').value||0,qty:+r.querySelector('[name=qty]').value||0}));
+const addTotal=()=>{const t=$('#stot');if(t)t.textContent=money(items().reduce((s,x)=>s+x.price*x.qty,0))+' soʻm'};
+
+async function submitSheet(){
+  const k=ui.sheet,f=$('#sf');if(!k||!f)return;const v=Object.fromEntries(new FormData(f));
+  try{
+  if(k.k==='prod'){
+    const id=k.id,p=S.products.get(id);if(!p)return;const np={...clone(p),min:Math.max(0,+v.min||0)};
+    if(v.sell!==''&&+v.sell>=0)np.sell=+v.sell;else delete np.sell;
+    closeSheet();await save('products/'+id,np);
+    if(v.cost!==''&&+v.cost>=0&&+v.cost!==costAt(id,TODAY)){const had=(COST.get(id)||[]).length;await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:had?TODAY:(firstDate(id)||TODAY),at:Date.now()})}
+    if(v.stock!==''&&+v.stock>=0&&+v.stock!==stockOf(id))await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'',at:Date.now()});
+    toast('Saqlandi');
+  }else if(k.k==='new'){
+    const name=String(v.name||'').trim();if(!name){toast('Mahsulot nomini yozing');return}
+    if([...S.products.values()].some(p=>String(p.name).trim().toLowerCase()===name.toLowerCase())){toast('Bunday mahsulot allaqachon bor');return}
+    const id=nid('p'),d={name,archived:false,min:0};if(v.sell!=='')d.sell=+v.sell;closeSheet();await save('products/'+id,d);
+    if(v.cost!=='')await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:TODAY,at:Date.now()});
+    if(v.stock!=='')await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'Boshlangʻich sanoq',at:Date.now()});
+    toast('Mahsulot qoʻshildi');
+  }else if(k.k==='line'){
+    const s=S.ships.get(k.sid);if(!s)return;const lines=s.lines.map(x=>({...x}));lines[k.i]={...lines[k.i],price:+v.price||0,qty:+v.qty||0};closeSheet();await setLines(k.sid,s,lines,'Qator yangilandi');
+  }else if(k.k==='add'){
+    const its=items().filter(x=>x.pid&&x.qty>0);if(!its.length){toast('Mahsulot va sonini kiriting');return}
+    const found=[...S.ships].find(([,s])=>s.date===k.d&&String(s.location)===k.loc);if(!found)return;
+    const[sid,base]=found,lines=base.lines.map(x=>({...x})),ex=lines.find(x=>String(x.store).trim()===k.st),ord=ex?ex.ord:Math.max(0,...lines.map(x=>+x.ord||0))+1;
+    for(const it of its)lines.push({store:k.st,ord,pid:it.pid,price:it.price,qty:it.qty});
+    closeSheet();await setLines(sid,base,lines,`Qoʻshildi: ${money(its.reduce((s,x)=>s+x.price*x.qty,0))} soʻm`);
+  }}catch(e){fail(e)}
+}
+function rename(btn){
+  const n=$('#pn'),k=ui.sheet,p=k&&S.products.get(k.id);if(!n||!p||n.tagName==='INPUT')return;
+  const i=document.createElement('input');i.id='pn';i.value=p.name;i.maxLength=120;i.setAttribute('aria-label','Mahsulot nomi');n.replaceWith(i);btn.hidden=true;i.focus();i.select();
+  let done=false;const fin=async ok=>{if(done)return;done=true;const t=i.value.trim(),cur=S.products.get(k.id)||p;btn.hidden=false;const sp=document.createElement('span');sp.id='pn';sp.textContent=cur.name;i.replaceWith(sp);
+    if(ok&&t&&t!==cur.name){try{await save('products/'+k.id,{...clone(cur),name:t});toast('Nomi saqlandi')}catch(x){fail(x)}}};
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fin(false)}});i.addEventListener('blur',()=>fin(true));
+}
+
+/* ---------- chart scrubbing ---------- */
+let drag=null;
+function scrub(e){
+  const bs=$('#bars');if(!bs||!BK)return;const btns=$$('#bars button');if(!btns.length)return;
+  const box=bs.getBoundingClientRect(),first=btns[0].getBoundingClientRect(),last=btns[btns.length-1].getBoundingClientRect();
+  const x=Math.min(Math.max(e.clientX,first.left),last.right-1),i=Math.min(btns.length-1,Math.max(0,Math.floor((x-first.left)/((last.right-first.left)/btns.length))));
+  if(i!==ui.bar){ui.bar=i;haptic()}
+  btns.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  const b=BK.out[i],r=btns[i].getBoundingClientRect(),tip=$('#btip');
+  tip.innerHTML=`${esc(BK.lab(b))}<b class="num">${money(b.v)} soʻm</b>`;tip.hidden=false;
+  const c=r.left+r.width/2-box.left,w=tip.offsetWidth/2;tip.style.left=Math.min(Math.max(c,w+4),box.width-w-4)+'px';
+  $('#bsel').innerHTML=`${esc(BK.lab(b))}: <b class="num">${money(b.v)} soʻm</b>`;
+}
+document.addEventListener('pointerdown',e=>{const bs=e.target.closest('#bars');if(!bs)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,on:e.pointerType==='mouse'};bs.classList.add('drag');if(drag.on){try{bs.setPointerCapture(e.pointerId)}catch(x){}scrub(e)}});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const bs=$('#bars');if(!bs)return;
+  if(!drag.on){if(Math.abs(e.clientX-drag.x)>6&&Math.abs(e.clientX-drag.x)>Math.abs(e.clientY-drag.y)){drag.on=true;try{bs.setPointerCapture(e.pointerId)}catch(x){}}else return}
+  e.preventDefault();scrub(e)});
+const endDrag=e=>{if(!drag)return;const was=drag.on;drag=null;const bs=$('#bars');if(bs)bs.classList.remove('drag');if(!was&&e.type==='pointerup'&&e.target.closest&&e.target.closest('#bars'))scrub(e);const t=$('#btip');if(t)setTimeout(()=>{if(!drag)t.hidden=true},1200)};
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-tab],a');if(!t)return;const d=t.dataset;
+  if(t.closest('#shw')&&!t.closest('#sheet'))return;
+  if(d.tab){go(d.tab);return}
+  if(d.pre){ui.preset=d.pre;ui.bar=null;haptic();render(true);return}
+  if(d.sm){ui.smode=d.sm;render(true);return}
+  if(d.bar!==undefined)return;
+  if(d.day){push({k:'day',d:d.day});return}
+  if(d.store!==undefined){if(ui.tab==='home'&&!ui.stack.length){}push({k:'store',loc:d.loc,st:d.store});return}
+  if(d.prod){prodSheet(d.prod);return}
+  if(d.line){if(canWrite)lineSheet(d.line,+d.i);return}
+  if(d.addto){const[a,b,...c]=d.addto.split('|');addSheet(a,b,c.join('|'));return}
+  if(t.id==='back'){back();return}
+  if(t.id==='hact'||t.id==='fab'){newProdSheet();return}
+  const a=d.a,k=ui.sheet;
+  if(a==='close')closeSheet();
+  else if(a==='savestock')saveStock();
+  else if(a==='rename')rename(t);
+  else if(a==='additem'){$('#items').insertAdjacentHTML('beforeend',itemHtml())}
+  else if(a==='rmitem'){const r=t.closest('.it');if($$('#items .it').length>1)r.remove();addTotal()}
+  else if(a==='delline'&&k){const s=S.ships.get(k.sid);if(!s)return;const lines=s.lines.filter((_,j)=>j!==k.i);closeSheet();await setLines(k.sid,s,lines,'Qator oʻchirildi')}
+  else if(a==='delcost')await removeDoc('costs',d.id,'Tannarx oʻchirildi');
+  else if(a==='archive'||a==='restore'){const p=S.products.get(k.id);closeSheet();try{await save('products/'+k.id,{...clone(p),archived:a==='archive'});toast(a==='archive'?'Arxivga olindi':'Qayta tiklandi')}catch(x){fail(x)}}
+  else if(a==='delprod'){const id=k.id;closeSheet();await removeDoc('products',id,'Mahsulot oʻchirildi')}
+});
+document.addEventListener('submit',e=>{e.preventDefault();submitSheet()});
+$('#shw').addEventListener('click',e=>{if(e.target.id==='shw')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet)closeSheet()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='pq'){ui.pq=t.value;prodList()}
+  else if(t.id==='oq'){ui.oq=t.value;stockList()}
+  else if(t.dataset.sp){const p=t.dataset.sp,cur=stockOf(p);if(t.value===''||+t.value===cur)ui.edits.delete(p);else ui.edits.set(p,t.value);t.classList.toggle('ch',ui.edits.has(p));syncSave()}
+  else if(t.closest('#items')){if(t.name==='pid'){const pr=t.closest('.it').querySelector('[name=price]'),k=ui.sheet,lp=sellOf(t.value)??lastPrice(t.value,k.loc,k.st);if(lp!==null)pr.value=lp}addTotal()}
+});
+document.addEventListener('change',e=>{if(e.target.name==='pid'&&e.target.closest('#items'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details'))return;if(d.dataset.g){if(d.open)ui.shut.delete(d.dataset.g);else ui.shut.add(d.dataset.g)}else if(d.dataset.k){if(d.open)ui.open.add(d.dataset.k);else ui.open.delete(d.dataset.k)}},true);
+if(TG){try{TG.BackButton.onClick(back);TG.MainButton.onClick(()=>{if(ui.sheet)submitSheet();else if(ui.tab==='stock')saveStock()})}catch(e){}}
+
+
+
+/* ---------- data: Supabase Edge Function, signed by Telegram ---------- */
+const API=(window.APP_CONFIG||{}).api||'';
+const CACHE={products:new Map(),costs:new Map(),stock:new Map(),shipments:new Map()},SUBS={};
+let LOADED=false,lastLoad=0;
+const snapOf=c=>({docs:[...CACHE[c]].map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false,hasPendingWrites:false}});
+const emit=c=>{const s=SUBS[c];if(s)s[0](snapOf(c))};
+async function call(body){
+  let r,j={};
+  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData:TG.initData,...body})})}catch(e){throw{code:'offline'}}
+  try{j=await r.json()}catch(e){}
+  if(!r.ok)throw{code:j.code||'error',message:j.error,tgId:j.tg_id};
+  return j;
+}
+async function write(c,id,d){
+  const had=CACHE[c].has(id),prev=CACHE[c].get(id);
+  if(d===null)CACHE[c].delete(id);else CACHE[c].set(id,JSON.parse(JSON.stringify(d)));emit(c);
+  try{await call({op:d===null?'del':'set',col:c,id,data:d})}
+  catch(e){if(had)CACHE[c].set(id,prev);else CACHE[c].delete(id);emit(c);throw e}
+}
+async function loadAll(){
+  const j=await call({op:'load'});lastLoad=Date.now();
+  for(const c of Object.keys(CACHE)){CACHE[c]=new Map((j[c]||[]).map(({id,...d})=>[id,d]));LOADED=true;emit(c)}
+}
+function stop(msg,sub){$('#scr').innerHTML=card('',`<div class="empty"><b style="display:block;color:var(--ink);font-weight:600;margin-bottom:6px">${esc(msg)}</b>${sub||''}</div>`)}
+async function connect(){
+  if(!TG){stop('Ilovani Telegram orqali oching','Bu sahifa Telegram mini ilovasi sifatida ishlaydi.');return}
+  if(!API){stop('API manzili kiritilmagan','<code>config.js</code> faylida Supabase funksiyasi manzilini yozing.');return}
+  db={collection:c=>({onSnapshot:(cb,err)=>{SUBS[c]=[cb,err];if(LOADED)cb(snapOf(c));return()=>{}}}),doc:p=>{const[c,id]=p.split('/');return{set:d=>write(c,id,d),delete:()=>write(c,id,null)}}};
+  for(const c of Object.keys(CACHE))db.collection(c).onSnapshot(snap=>{
+    if(c==='products')S.products=new Map(snap.docs.map(d=>[d.id,d.data()]));
+    else if(c==='shipments')S.ships=new Map(snap.docs.map(d=>[d.id,d.data()]));
+    else S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));
+    S.loaded.add(c);schedule();
+  });
+  try{await loadAll()}
+  catch(e){
+    if(e.code==='not_owner'||e.code==='owner_unset')stop('Ruxsat yoʻq',`Sizning Telegram ID raqamingiz: <b class="num" style="color:var(--ink)">${esc(e.tgId)}</b>${e.code==='owner_unset'?'<br>Uni Supabase sirlariga <code>OWNER_TG_ID</code> sifatida qoʻying va ilovani qayta oching.':''}`);
+    else if(e.code==='bad_init')stop('Tekshiruvdan oʻtmadi','Ilovani yoping va Telegramdan qayta oching.');
+    else stop('Maʼlumotlarni yuklab boʻlmadi','Internetni tekshirib, qayta urinib koʻring.');
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&LOADED&&!ui.sheet&&!ui.edits.size&&Date.now()-lastLoad>30000)loadAll().catch(()=>{})});
+if(TG){try{
+  const r=document.documentElement,cs=getComputedStyle(r);
+  if(!cs.getPropertyValue('--tg-content-safe-area-inset-top'))r.style.setProperty('--tg-content-safe-area-inset-top','0px');
+  if(!cs.getPropertyValue('--tg-safe-area-inset-top'))r.style.setProperty('--tg-safe-area-inset-top','0px');
+  TG.setHeaderColor&&TG.setHeaderColor('secondary_bg_color');TG.setBackgroundColor&&TG.setBackgroundColor('secondary_bg_color');
+  TG.disableVerticalSwipes&&TG.disableVerticalSwipes();
+  if(TG.requestFullscreen&&['ios','android'].includes(TG.platform))TG.requestFullscreen();
+}catch(e){}}
+render();connect();
+
+}
+</script>
+</body>
+</html>
