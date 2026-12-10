@@ -114,6 +114,11 @@ details[open]>summary.row::after{transform:rotate(180deg)}
 .qin{width:84px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);text-align:right;padding:0 10px;font-size:16px}
 .qin:focus{outline:2px solid var(--pri);outline-offset:-1px}.qin.ch{border-color:var(--pri);background:var(--tint)}
 .empty{padding:28px 16px;text-align:center;color:var(--sub)}
+.dz{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:20px 16px;border:1px dashed light-dark(#ebebeb,#3a3a3c);border-radius:12px;background:var(--bg);cursor:pointer;transition:border-color .15s,background .15s}
+.dz.on,.dz:active{border-color:var(--pri);background:var(--weak)}
+.dz b{font-size:14px;line-height:20px;font-weight:500;letter-spacing:-.006em;margin-top:6px}.dz small{font-size:12px;line-height:16px;color:var(--sub)}
+.dzi{width:40px;height:40px;border-radius:50%;border:1px solid light-dark(#ebebeb,#3a3a3c);display:grid;place-items:center;box-shadow:0 1px 2px rgba(10,13,20,.03);font-size:20px;color:var(--sub)}
+.dzb{margin-top:10px;height:36px;padding:0 12px;display:inline-flex;align-items:center;border:1px solid light-dark(#ebebeb,#3a3a3c);border-radius:8px;box-shadow:0 1px 2px rgba(10,13,20,.05);font-size:14px;font-weight:500;color:var(--ink)}
 .ic{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;background:var(--bg)}.ic input{accent-color:var(--pri);margin:0;width:16px;height:16px}.ic.off{opacity:.45}
 .savebar{position:sticky;bottom:0;padding:10px 0 0;background:linear-gradient(transparent,var(--bg2) 30%)}
 .mb{width:100%;height:50px;border:0;border-radius:12px;background:var(--pri);color:var(--pri-t);font-weight:600;font-size:16px;cursor:pointer}
@@ -632,9 +637,9 @@ function impState(){
 function importScreen(){
   if(IMP.busy)return card('',`<div class="empty">${esc(IMP.busy)}</div>`);
   if(!IMP.files.length){
-    return card('',`<div style="padding:16px"><label class="mb" style="display:block;text-align:center;cursor:pointer">Excel fayllarni tanlang<input id="ifile" type="file" multiple accept=".xlsx,.xlsm,.xls" hidden></label></div>`)+
+    return card('',`<div style="padding:16px"><label class="dz" id="dz"><span class="dzi"><i class="ri-upload-cloud-2-line"></i></span><b>Faylni tanlang yoki shu yerga tashlang</b><small>Excel (.xlsx) · bir nechta fayl mumkin</small><span class="dzb">Faylni tanlash</span><input id="ifile" type="file" multiple accept=".xlsx,.xlsm,.xls" hidden></label></div>`)+
     (IMP.err?`<div class="empty" style="color:var(--bad);white-space:pre-line">${esc(IMP.err)}</div>`:'')+
-    `<div class="empty" style="font-size:13px">Bir necha fayl tanlash mumkin. Keyingi qadamda har bir buyurtmani tekshirib, chegirmalarni belgilaysiz.</div>`;
+    `<div class="empty" style="font-size:13px">Keyingi qadamda har bir buyurtmani tekshirib, chegirmalarni belgilaysiz.</div>`;
   }
   const{n,sum,miss,noloc,ok,txt}=impState();let h='';
   IMP.files.forEach((f,fi)=>{
@@ -684,6 +689,10 @@ document.addEventListener('change',e=>{
   else if(d.ld){const[,,l]=O(d.ld);l.d=t.checked;render(true)}
   else if(d.lp){const[,,l]=O(d.lp);l.pid=t.value||null;render(true)}
 });
+
+['dragenter','dragover'].forEach(n=>document.addEventListener(n,e=>{const z=e.target.closest&&e.target.closest('#dz');if(z){e.preventDefault();z.classList.add('on')}}));
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#dz');if(z)z.classList.remove('on')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#dz');if(z){e.preventDefault();z.classList.remove('on');if(e.dataTransfer&&e.dataTransfer.files.length)importFiles(e.dataTransfer.files)}});
 
 
 /* ---------- data: Supabase Edge Function, signed by Telegram ---------- */
