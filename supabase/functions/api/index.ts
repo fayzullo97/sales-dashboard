@@ -79,6 +79,10 @@ const TABLES: Record<string, { toRow: (d: Doc) => Doc; fromRow: (r: Doc) => Doc 
     toRow: (d) => ({ date: str(d.date), location: str(d.location), source: str(d.source, "manual"), lines: Array.isArray(d.lines) ? d.lines : [] }),
     fromRow: (r) => ({ date: r.date, location: r.location, source: r.source, lines: r.lines }),
   },
+  debts: {
+    toRow: (d) => ({ name: str(d.name, "Nomsiz"), loc: str(d.loc, "Boshqa"), pre: num(d.pre), post: num(d.post), note: str(d.note), as_of: str(d.as_of, null), at: num(d.at, null) }),
+    fromRow: (r) => ({ name: r.name, loc: r.loc, pre: Number(r.pre), post: Number(r.post), note: r.note, as_of: r.as_of, at: r.at }),
+  },
 };
 
 async function loadAll() {

@@ -43,7 +43,7 @@ button,input,select{font:inherit;color:inherit}[hidden]{display:none!important}
 .ib{width:44px;height:44px;border:0;border-radius:22px;background:none;color:var(--pri);font-size:22px;display:grid;place-items:center;cursor:pointer}
 .ib:active{background:var(--weak)}
 #scr{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 24px;scroll-padding-top:8px}
-.tab{display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tab{display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tab button{border:0;background:none;display:grid;justify-items:center;gap:2px;padding:4px 0;color:var(--sub);font-size:11px;line-height:13px;font-weight:500;cursor:pointer}
 .tab i{font-size:24px;line-height:28px}.tab button[aria-current]{color:var(--pri)}
 </style>
@@ -81,6 +81,7 @@ button,input,select{font:inherit;color:inherit}[hidden]{display:none!important}
 <button data-tab="sales"><i class="ri-shopping-bag-3-line"></i>Savdo</button>
 <button data-tab="products"><i class="ri-price-tag-3-line"></i>Mahsulotlar</button>
 <button data-tab="stock"><i class="ri-archive-stack-line"></i>Ombor</button>
+<button data-tab="debts"><i class="ri-hand-coin-line"></i>Qarz</button>
 </nav>
 <style>
 .ls{list-style:none;margin:0;padding:0}
@@ -173,7 +174,7 @@ const locRank=l=>{const i=LOC_ORDER.indexOf(l);return i<0?99:i};
 const KIND={in:'Keldi',count:'Sanaldi',out:'Hisobdan chiqarildi'};
 const SO=" soʻm";
 
-const S={products:new Map(),costs:[],stock:[],ships:new Map(),loaded:new Set()};
+const S={products:new Map(),costs:[],stock:[],debts:[],ships:new Map(),loaded:new Set()};
 let LINES=[],COST=new Map(),STK=new Map(),db=null,dl=null,canWrite=true,dlgKind=null;
 
 /* ---------- derived data ---------- */
@@ -337,7 +338,19 @@ async function saveStock(){
 }
 
 /* ---------- render ---------- */
-const TT={home:'Umumiy',sales:'Savdo',products:'Mahsulotlar',stock:'Ombor'};
+/* ---------- Qarz ---------- */
+function debtsTab(){
+  const ds=S.debts||[];
+  if(!ds.length)return card('',`<div class="empty">${S.loaded.has('debts')?'Qarzlar yoʻq':'Yuklanmoqda…'}</div>`)+(canWrite?'<button class="add" data-a="newdebt" style="margin:4px 16px 12px"><i class="ri-add-line"></i>Qarz qoʻshish</button>':'');
+  const pre=ds.reduce((s,d)=>s+(+d.pre||0),0),post=ds.reduce((s,d)=>s+(+d.post||0),0);
+  const open=ds.filter(d=>(+d.pre||0)+(+d.post||0)>0);
+  const g=[...group(open,d=>d.loc||'Boshqa')].sort(byLoc);
+  return card('',`<div class="mini" style="border:0"><div><span>Jami qarz</span><b class="num">${short(pre+post)}</b><span>${open.length} doʻkon</span></div><div><span>Noyabrgacha</span><b class="num">${short(pre)}</b><span>soʻm</span></div><div><span>Noyabrdan keyin</span><b class="num">${short(post)}</b><span>soʻm</span></div></div>`)+
+  g.map(([loc,x])=>{x.sort((a,b)=>((+b.pre||0)+(+b.post||0))-((+a.pre||0)+(+a.post||0)));const p=x.reduce((s,d)=>s+(+d.pre||0),0),q=x.reduce((s,d)=>s+(+d.post||0),0);
+    return card(esc(loc),x.map(d=>`<button class="row" data-debt="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>Gacha ${money(+d.pre||0)} · keyin ${money(+d.post||0)}</small></span><span class="r"><b class="num">${money((+d.pre||0)+(+d.post||0))}</b></span></button>`).join(''),`<span class="num" style="color:var(--sub);font-size:13px">${short(p+q)}</span>`)}).join('')+
+  (canWrite?'<button class="add" data-a="newdebt" style="margin:4px 16px 12px"><i class="ri-add-line"></i>Qarz qoʻshish</button>':'');
+}
+const TT={home:'Umumiy',sales:'Savdo',products:'Mahsulotlar',stock:'Ombor',debts:'Qarz'};
 function render(keepScroll){
   const sc=$('#scr'),y=sc.scrollTop,top=ui.stack[ui.stack.length-1];
   let title=TT[ui.tab],sub='',html;
@@ -345,6 +358,7 @@ function render(keepScroll){
   else if(top&&top.k==='store'){title=top.st;sub=top.loc;html=storeScreen(top.loc,top.st)}
   else if(ui.tab==='home'){html=home();sub=range().label}
   else if(ui.tab==='sales'){html=sales();sub=range().label}
+  else if(ui.tab==='debts'){html=debtsTab();sub='Saldo boʻyicha qolgan qarz'}
   if(ui.tab==='products'&&!top){if(!$('#plist'))sc.innerHTML=products();prodList()}
   else if(ui.tab==='stock'&&!top){if(!$('#olist'))sc.innerHTML=stockTab();stockList()}
   else sc.innerHTML=html;
@@ -388,6 +402,13 @@ function fillSheet(){
   const h=(COST.get(id)||[]).slice().reverse();
   $('#hist').innerHTML=h.length?h.map((c,i)=>`<div class="row"><span><b class="num">${money(+c.price)} soʻm</b><small>${i===h.length-1?'Boshidan':dS(c.from)+' '+parse(c.from).getFullYear()+'-yildan'}</small></span><button type="button" class="pen" data-a="delcost" data-id="${esc(c.id)}" aria-label="Oʻchirish"><i class="ri-delete-bin-6-line" style="color:var(--sub)"></i></button></div>`).join(''):'<div class="row"><small>Hali kiritilmagan</small></div>';
 }
+const LOCS=['Qo\u02bbyliq','Sergili','Ippadrom','Urikzor','Boshqa'];
+function debtSheet(id){
+  const d=id?(S.debts||[]).find(x=>x.id===id):null;if(id&&!d)return;
+  const locs=[...new Set([...LOCS,...(S.debts||[]).map(x=>x.loc).filter(Boolean)])];
+  openSheet({k:'debt',id},`<h2>${d?esc(d.name):'Yangi qarz'}</h2><p>${d?esc(d.note||''):'Doʻkon qarzini qoʻshing'}</p>`,
+  `<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" value="${esc(d?d.name:'')}" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${(d?d.loc:'Boshqa')===l?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}${fld('Noyabrgacha, soʻm',numIn('pre',d?+d.pre||0:''))}${fld('Noyabrdan keyin, soʻm',numIn('post',d?+d.post||0:''))}</div>${d?'<div class="fs"><button type="button" class="row" data-a="deldebt"><b class="danger">Qarzni oʻchirish</b></button></div>':''}`,'Saqlash');
+}
 function newProdSheet(){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
 function lineSheet(sid,i){
   const s=S.ships.get(sid),l=s&&s.lines&&s.lines[i];if(!l)return;const name=(S.products.get(l.pid)||{}).name||l.name||'Mahsulot';
@@ -416,6 +437,10 @@ async function submitSheet(){
     if(v.cost!=='')await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:TODAY,at:Date.now()});
     if(v.stock!=='')await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'Boshlangʻich sanoq',at:Date.now()});
     toast('Mahsulot qoʻshildi');
+  }else if(k.k==='debt'){
+    const name=String(v.name||'').trim();if(!name){toast('Doʻkon nomini yozing');return}
+    const old=k.id?(S.debts||[]).find(x=>x.id===k.id):null,d={name,loc:String(v.loc||'Boshqa'),pre:Math.max(0,+v.pre||0),post:Math.max(0,+v.post||0),note:old?old.note||'':'',as_of:TODAY,at:Date.now()};
+    closeSheet();await save('debts/'+(k.id||nid('d')),d);toast('Saqlandi');
   }else if(k.k==='line'){
     const s=S.ships.get(k.sid);if(!s)return;const lines=s.lines.map(x=>({...x}));lines[k.i]={...lines[k.i],price:+v.price||0,qty:+v.qty||0,bonus:+v.bonus||0,disc:+v.disc||0};closeSheet();await setLines(k.sid,s,lines,'Qator yangilandi');
   }else if(k.k==='add'){
@@ -465,6 +490,7 @@ document.addEventListener('click',async e=>{
   if(d.day){push({k:'day',d:d.day});return}
   if(d.store!==undefined){if(ui.tab==='home'&&!ui.stack.length){}push({k:'store',loc:d.loc,st:d.store});return}
   if(d.prod){prodSheet(d.prod);return}
+  if(d.debt){if(canWrite)debtSheet(d.debt);return}
   if(d.line){if(canWrite)lineSheet(d.line,+d.i);return}
   if(d.addto){const[a,b,...c]=d.addto.split('|');addSheet(a,b,c.join('|'));return}
   if(t.id==='back'){back();return}
@@ -472,6 +498,8 @@ document.addEventListener('click',async e=>{
   const a=d.a,k=ui.sheet;
   if(a==='close')closeSheet();
   else if(a==='savestock')saveStock();
+  else if(a==='newdebt')debtSheet();
+  else if(a==='deldebt'&&k){const id=k.id;closeSheet();await removeDoc('debts',id,'Qarz oʻchirildi')}
   else if(a==='rename')rename(t);
   else if(a==='additem'){$('#items').insertAdjacentHTML('beforeend',itemHtml())}
   else if(a==='rmitem'){const r=t.closest('.it');if($$('#items .it').length>1)r.remove();addTotal()}
@@ -497,7 +525,7 @@ if(TG){try{TG.BackButton.onClick(back);TG.MainButton.onClick(()=>{if(ui.sheet)su
 
 /* ---------- data: Supabase Edge Function, signed by Telegram ---------- */
 const API=(window.APP_CONFIG||{}).api||'';
-const CACHE={products:new Map(),costs:new Map(),stock:new Map(),shipments:new Map()},SUBS={};
+const CACHE={products:new Map(),costs:new Map(),stock:new Map(),shipments:new Map(),debts:new Map()},SUBS={};
 let LOADED=false,lastLoad=0;
 const snapOf=c=>({docs:[...CACHE[c]].map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false,hasPendingWrites:false}});
 const emit=c=>{const s=SUBS[c];if(s)s[0](snapOf(c))};
