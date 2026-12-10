@@ -342,12 +342,11 @@ async function saveStock(){
 function debtsTab(){
   const ds=S.debts||[];
   if(!ds.length)return card('',`<div class="empty">${S.loaded.has('debts')?'Qarzlar yoʻq':'Yuklanmoqda…'}</div>`)+(canWrite?'<button class="add" data-a="newdebt" style="margin:4px 16px 12px"><i class="ri-add-line"></i>Qarz qoʻshish</button>':'');
-  const pre=ds.reduce((s,d)=>s+(+d.pre||0),0),post=ds.reduce((s,d)=>s+(+d.post||0),0);
-  const open=ds.filter(d=>(+d.pre||0)+(+d.post||0)>0);
+  const amt=d=>(+d.pre||0)+(+d.post||0),open=ds.filter(d=>amt(d)>0),tot=open.reduce((s,d)=>s+amt(d),0);
   const g=[...group(open,d=>d.loc||'Boshqa')].sort(byLoc);
-  return card('',`<div class="mini" style="border:0"><div><span>Jami qarz</span><b class="num">${short(pre+post)}</b><span>${open.length} doʻkon</span></div><div><span>Noyabrgacha</span><b class="num">${short(pre)}</b><span>soʻm</span></div><div><span>Noyabrdan keyin</span><b class="num">${short(post)}</b><span>soʻm</span></div></div>`)+
-  g.map(([loc,x])=>{x.sort((a,b)=>((+b.pre||0)+(+b.post||0))-((+a.pre||0)+(+a.post||0)));const p=x.reduce((s,d)=>s+(+d.pre||0),0),q=x.reduce((s,d)=>s+(+d.post||0),0);
-    return card(esc(loc),x.map(d=>`<button class="row" data-debt="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>Gacha ${money(+d.pre||0)} · keyin ${money(+d.post||0)}</small></span><span class="r"><b class="num">${money((+d.pre||0)+(+d.post||0))}</b></span></button>`).join(''),`<span class="num" style="color:var(--sub);font-size:13px">${short(p+q)}</span>`)}).join('')+
+  return card('',`<div class="mini" style="border:0;grid-template-columns:1fr 1fr"><div><span>Jami qarz</span><b class="num">${money(tot)}</b><span>soʻm</span></div><div><span>Qarzdor doʻkonlar</span><b class="num">${open.length}</b><span>ta</span></div></div>`)+
+  g.map(([loc,x])=>{x.sort((a,b)=>amt(b)-amt(a));
+    return card(esc(loc),x.map(d=>`<button class="row" data-debt="${esc(d.id)}"><span><b>${esc(d.name)}</b></span><span class="r"><b class="num">${money(amt(d))}</b></span></button>`).join(''),`<span class="num" style="color:var(--sub);font-size:13px">${money(x.reduce((s,d)=>s+amt(d),0))}</span>`)}).join('')+
   (canWrite?'<button class="add" data-a="newdebt" style="margin:4px 16px 12px"><i class="ri-add-line"></i>Qarz qoʻshish</button>':'');
 }
 const TT={home:'Umumiy',sales:'Savdo',products:'Mahsulotlar',stock:'Ombor',debts:'Qarz'};
@@ -358,7 +357,7 @@ function render(keepScroll){
   else if(top&&top.k==='store'){title=top.st;sub=top.loc;html=storeScreen(top.loc,top.st)}
   else if(ui.tab==='home'){html=home();sub=range().label}
   else if(ui.tab==='sales'){html=sales();sub=range().label}
-  else if(ui.tab==='debts'){html=debtsTab();sub='Saldo boʻyicha qolgan qarz'}
+  else if(ui.tab==='debts'){html=debtsTab();sub='Doʻkonlardan olinadigan qarz'}
   if(ui.tab==='products'&&!top){if(!$('#plist'))sc.innerHTML=products();prodList()}
   else if(ui.tab==='stock'&&!top){if(!$('#olist'))sc.innerHTML=stockTab();stockList()}
   else sc.innerHTML=html;
@@ -406,8 +405,8 @@ const LOCS=['Qo\u02bbyliq','Sergili','Ippadrom','Urikzor','Boshqa'];
 function debtSheet(id){
   const d=id?(S.debts||[]).find(x=>x.id===id):null;if(id&&!d)return;
   const locs=[...new Set([...LOCS,...(S.debts||[]).map(x=>x.loc).filter(Boolean)])];
-  openSheet({k:'debt',id},`<h2>${d?esc(d.name):'Yangi qarz'}</h2><p>${d?esc(d.note||''):'Doʻkon qarzini qoʻshing'}</p>`,
-  `<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" value="${esc(d?d.name:'')}" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${(d?d.loc:'Boshqa')===l?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}${fld('Noyabrgacha, soʻm',numIn('pre',d?+d.pre||0:''))}${fld('Noyabrdan keyin, soʻm',numIn('post',d?+d.post||0:''))}</div>${d?'<div class="fs"><button type="button" class="row" data-a="deldebt"><b class="danger">Qarzni oʻchirish</b></button></div>':''}`,'Saqlash');
+  openSheet({k:'debt',id},`<h2>${d?esc(d.name):'Yangi qarz'}</h2><p>${d?esc(d.loc||''):'Doʻkon qarzini qoʻshing'}</p>`,
+  `<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" value="${esc(d?d.name:'')}" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${(d?d.loc:'Boshqa')===l?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}${fld('Qarz, soʻm',numIn('pre',d?(+d.pre||0)+(+d.post||0):''))}</div>${d?'<div class="fs"><button type="button" class="row" data-a="deldebt"><b class="danger">Qarzni oʻchirish</b></button></div>':''}`,'Saqlash');
 }
 function newProdSheet(){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
 function lineSheet(sid,i){
@@ -439,7 +438,7 @@ async function submitSheet(){
     toast('Mahsulot qoʻshildi');
   }else if(k.k==='debt'){
     const name=String(v.name||'').trim();if(!name){toast('Doʻkon nomini yozing');return}
-    const old=k.id?(S.debts||[]).find(x=>x.id===k.id):null,d={name,loc:String(v.loc||'Boshqa'),pre:Math.max(0,+v.pre||0),post:Math.max(0,+v.post||0),note:old?old.note||'':'',as_of:TODAY,at:Date.now()};
+    const old=k.id?(S.debts||[]).find(x=>x.id===k.id):null,d={name,loc:String(v.loc||'Boshqa'),pre:Math.max(0,+v.pre||0),post:0,note:'',as_of:TODAY,at:Date.now()};
     closeSheet();await save('debts/'+(k.id||nid('d')),d);toast('Saqlandi');
   }else if(k.k==='line'){
     const s=S.ships.get(k.sid);if(!s)return;const lines=s.lines.map(x=>({...x}));lines[k.i]={...lines[k.i],price:+v.price||0,qty:+v.qty||0,bonus:+v.bonus||0,disc:+v.disc||0};closeSheet();await setLines(k.sid,s,lines,'Qator yangilandi');
