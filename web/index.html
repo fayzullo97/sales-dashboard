@@ -278,7 +278,7 @@ function home(){
 /* ---------- Savdo ---------- */
 function sales(){
   const r=range(),ls=sel(r,'');
-  let h=(canWrite?`<section class="card"><button class="row go" data-a="import"><span><b>Buyurtma fayllarini yuklash</b><small>Excel fayldan buyurtmalarni qoʻshish</small></span><i class="ri-upload-2-line" style="color:var(--pri);font-size:22px"></i></button></section>`:'')+chips()+`<div class="seg" role="group" aria-label="Guruhlash"><button data-sm="day" aria-pressed="${ui.smode==='day'}">Kunlar</button><button data-sm="store" aria-pressed="${ui.smode==='store'}">Doʻkonlar</button></div>`;
+  let h=chips()+`<div class="seg" role="group" aria-label="Guruhlash"><button data-sm="day" aria-pressed="${ui.smode==='day'}">Kunlar</button><button data-sm="store" aria-pressed="${ui.smode==='store'}">Doʻkonlar</button></div>`;
   if(!ls.length)return h+card('',`<div class="empty">Bu davrda savdo yoʻq</div>`);
   if(ui.smode==='day'){
     const days=[...group(ls,l=>l.date)].sort((x,y)=>x[0]<y[0]?1:-1),months=group(days,([d])=>d.slice(0,7));
@@ -373,7 +373,7 @@ function render(keepScroll){
   $$('.tab button').forEach(b=>{if(b.dataset.tab===ui.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   sc.scrollTop=keepScroll?y:0;syncSave();
 }
-function syncFab(){const f=$('#fab'),on=ui.tab==='debts'?(!ui.stack.length&&canWrite&&!ui.sheet):ui.tab==='products'&&!ui.stack.length&&canWrite&&!ui.sheet&&(()=>{const sc=$('#scr');return sc.scrollTop>24||sc.scrollHeight<=sc.clientHeight+24||!$$('#plist .row[data-prod]').length})();f.classList.toggle('on',on);f.tabIndex=on?0:-1;$('#app').style.setProperty('--navh',$('.tab').offsetHeight+'px')}
+function syncFab(){const f=$('#fab'),on=ui.tab==='sales'?(!ui.stack.length&&canWrite&&!ui.sheet):ui.tab==='debts'?(!ui.stack.length&&canWrite&&!ui.sheet):ui.tab==='products'&&!ui.stack.length&&canWrite&&!ui.sheet&&(()=>{const sc=$('#scr');return sc.scrollTop>24||sc.scrollHeight<=sc.clientHeight+24||!$$('#plist .row[data-prod]').length})();f.classList.toggle('on',on);{const ic=ui.tab==='sales'?'ri-upload-2-line':'ri-add-line',e=f.firstElementChild;if(e&&!e.classList.contains(ic)){e.className=ic;f.setAttribute('aria-label',ui.tab==='sales'?'Fayl yuklash':'Yangi')}}f.tabIndex=on?0:-1;$('#app').style.setProperty('--navh',$('.tab').offsetHeight+'px')}
 $('#scr').addEventListener('scroll',()=>syncFab(),{passive:true});addEventListener('resize',syncFab);
 let rq=0;const schedule=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;rebuild();render(true);fillSheet()})};
 function go(tab){if(ui.tab===tab&&!ui.stack.length){$('#scr').scrollTo({top:0,behavior:'smooth'});return}ui.tab=tab;ui.stack=[];$('#scr').innerHTML='';haptic();render()}
@@ -516,7 +516,7 @@ document.addEventListener('click',async e=>{
   if(d.line){if(canWrite)lineSheet(d.line,+d.i);return}
   if(d.addto){const[a,b,...c]=d.addto.split('|');addSheet(a,b,c.join('|'));return}
   if(t.id==='back'){back();return}
-  if(t.id==='hact'||t.id==='fab'){if(ui.tab==='debts')paySheet();else newProdSheet();return}
+  if(t.id==='hact'||t.id==='fab'){if(ui.tab==='sales')openImport();else if(ui.tab==='debts')paySheet();else newProdSheet();return}
   if(d.pick){const x=(S.debts||[]).find(z=>z.id===d.pick);if(x){$('#sf [name=did]').value=x.id;$('#dq').value=x.name;$('#dres').hidden=true;$('#dsel').innerHTML=`<div class="fs"><div class="row" style="cursor:default"><span><b>${esc(x.name)}</b><small>${esc(x.loc)}</small></span><span class="r"><b class="num">${money((+x.pre||0)+(+x.post||0))}</b><small>qarz</small></span></div></div>`;const a=$('#sf [name=amt]');if(a)a.focus()}return}
   const a=d.a,k=ui.sheet;
   if(a==='close')closeSheet();
