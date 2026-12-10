@@ -452,6 +452,10 @@ async function submitSheet(){
     if(v.cost!=='')await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:TODAY,at:Date.now()});
     if(v.stock!=='')await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'Boshlangʻich sanoq',at:Date.now()});
     toast('Mahsulot qoʻshildi');
+  }else if(k.k==='impw'){
+    const pw=String(v.pw||'');if(!pw){toast('Parolni kiriting');return}
+    IMP.pw=pw;try{localStorage.setItem('savdo_fpw',pw)}catch(x){}
+    const need=IMP.need||[];closeSheet();importFiles(need,true,true);
   }else if(k.k==='pay'){
     const x=(S.debts||[]).find(z=>z.id===v.did),amt=+v.amt||0;
     if(!x){toast('Doʻkonni tanlang');return}if(amt<=0){toast('Summani kiriting');return}
@@ -595,11 +599,11 @@ function loadLib(){
   return new Promise((ok,no)=>{const s=document.createElement('script');s.src='orders-lib.js';s.onload=ok;s.onerror=()=>no({code:'lib'});document.head.appendChild(s)});
 }
 const byName=()=>{const m=new Map();for(const[id,p]of S.products)m.set(normName(p.name),id);return m};
-async function importFiles(list){
+async function importFiles(list,append,wrong){
   const files=[...list];if(!files.length)return;
-  IMP.busy=`Oʻqilmoqda… 0/${files.length}`;IMP.err='';render(true);
+  IMP.busy=`Oʻqilmoqda… 0/${files.length}`;if(!append)IMP.err='';render(true);
   try{await loadLib()}catch(e){IMP.busy='';IMP.err='Oʻqish moduli yuklanmadi. Internetni tekshiring.';render(true);return}
-  const names=byName(),out=[],errs=[];
+  const names=byName(),out=append?[...IMP.files]:[],errs=[],need=[];
   for(let i=0;i<files.length;i++){
     const f=files[i];IMP.busy=`Oʻqilmoqda… ${i+1}/${files.length}`;render(true);await new Promise(r=>setTimeout(r,30));
     try{
@@ -610,9 +614,13 @@ async function importFiles(list){
       const hd=orders[0].date,m=f.name.match(/^(\d{1,2})[.,](\d{1,2})/),fd=m?hd.slice(0,4)+'-'+pad2(+m[2])+'-'+pad2(+m[1]):hd;
       const ff={name:f.name,date:fd,hdr:[...new Set(orders.map(o=>o.date))],loc:guessLoc(f.webkitRelativePath||'',orders),orders};
       ff.orders.forEach(o=>{o.on=!isDup(ff,o)});out.push(ff);
-    }catch(e){errs.push(f.name+': '+(e&&e.code==='password'?'parol notoʻgʻri':e&&e.code==='nosheet'?'"Print" varagʻi yoʻq':'oʻqib boʻlmadi'))}
+    }catch(e){if(e&&e.code==='password'){need.push(f);continue}errs.push(f.name+': '+(e&&e.code==='nosheet'?'"Print" varagʻi yoʻq':'oʻqib boʻlmadi'))}
   }
-  IMP.files=out;IMP.busy='';IMP.err=errs.join('\n');render();
+  IMP.files=out;IMP.busy='';IMP.err=[append?IMP.err:'',...errs].filter(Boolean).join('\n');IMP.need=need;render();
+  if(need.length)passSheet(need.length,!!wrong);
+}
+function passSheet(n,wrong){
+  openSheet({k:'impw'},'<h2>Fayl paroli</h2><p>'+n+' ta fayl himoyalangan. Parolni kiriting.</p>',`<div class="fs"><label class="f wide"><input name="pw" type="password" autocomplete="off" autofocus placeholder="Parol" style="text-align:left"></label></div>${wrong?'<div class="empty" style="color:var(--bad);padding:4px">Parol notoʻgʻri, qayta urinib koʻring</div>':''}`,'Davom etish');
 }
 const isDup=(f,o)=>{if(!f.loc)return false;const s=S.ships.get(sidOf(f.date,f.loc));return!!(s&&(s.lines||[]).some(x=>String(x.store).trim().toUpperCase()===o.store.toUpperCase()&&(+x.ord||0)===(+o.ord||0)))};
 const chk=(attrs,on,label,dis)=>`<label class="ic${dis?' off':''}"><input type="checkbox" ${attrs}${on?' checked':''}${dis?' disabled':''}>${label}</label>`;
@@ -624,7 +632,7 @@ function impState(){
 function importScreen(){
   if(IMP.busy)return card('',`<div class="empty">${esc(IMP.busy)}</div>`);
   if(!IMP.files.length){
-    return card('',`<div class="fs" style="margin:0"><label class="f wide"><input id="ipw" type="password" autocomplete="off" placeholder="Fayl paroli (agar bor boʻlsa)" value="${esc(IMP.pw)}" style="text-align:left"></label></div><div style="padding:0 16px 16px"><label class="mb" style="display:block;text-align:center;cursor:pointer">Excel fayllarni tanlang<input id="ifile" type="file" multiple accept=".xlsx,.xlsm,.xls" hidden></label></div>`)+
+    return card('',`<div style="padding:16px"><label class="mb" style="display:block;text-align:center;cursor:pointer">Excel fayllarni tanlang<input id="ifile" type="file" multiple accept=".xlsx,.xlsm,.xls" hidden></label></div>`)+
     (IMP.err?`<div class="empty" style="color:var(--bad);white-space:pre-line">${esc(IMP.err)}</div>`:'')+
     `<div class="empty" style="font-size:13px">Bir necha fayl tanlash mumkin. Keyingi qadamda har bir buyurtmani tekshirib, chegirmalarni belgilaysiz.</div>`;
   }
@@ -666,7 +674,6 @@ async function importSave(){
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='ifile'){importFiles(t.files).then(()=>{});return}
-  if(t.id==='ipw'){IMP.pw=t.value;try{localStorage.setItem('savdo_fpw',t.value)}catch(x){}return}
   const P=s=>String(s).split('|').map(Number),O=s=>{const[a,b,c]=P(s);return[IMP.files[a],IMP.files[a]&&IMP.files[a].orders[b],IMP.files[a]&&IMP.files[a].orders[b]&&IMP.files[a].orders[b].lines[c]]};
   if(d.floc!==undefined){IMP.files[+d.floc].loc=t.value;render(true)}
   else if(d.fdate!==undefined){if(t.value)IMP.files[+d.fdate].date=t.value;render(true)}
