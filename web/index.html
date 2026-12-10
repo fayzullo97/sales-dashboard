@@ -114,6 +114,7 @@ details[open]>summary.row::after{transform:rotate(180deg)}
 .qin{width:84px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);text-align:right;padding:0 10px;font-size:16px}
 .qin:focus{outline:2px solid var(--pri);outline-offset:-1px}.qin.ch{border-color:var(--pri);background:var(--tint)}
 .empty{padding:28px 16px;text-align:center;color:var(--sub)}
+.ic{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;background:var(--bg)}.ic input{accent-color:var(--pri);margin:0;width:16px;height:16px}.ic.off{opacity:.45}
 .savebar{position:sticky;bottom:0;padding:10px 0 0;background:linear-gradient(transparent,var(--bg2) 30%)}
 .mb{width:100%;height:50px;border:0;border-radius:12px;background:var(--pri);color:var(--pri-t);font-weight:600;font-size:16px;cursor:pointer}
 .mb:disabled{opacity:.5}.tg .mb.tgm{display:none}
@@ -277,7 +278,7 @@ function home(){
 /* ---------- Savdo ---------- */
 function sales(){
   const r=range(),ls=sel(r,'');
-  let h=chips()+`<div class="seg" role="group" aria-label="Guruhlash"><button data-sm="day" aria-pressed="${ui.smode==='day'}">Kunlar</button><button data-sm="store" aria-pressed="${ui.smode==='store'}">Doʻkonlar</button></div>`;
+  let h=(canWrite?`<section class="card"><button class="row go" data-a="import"><span><b>Buyurtma fayllarini yuklash</b><small>Excel fayldan buyurtmalarni qoʻshish</small></span><i class="ri-upload-2-line" style="color:var(--pri);font-size:22px"></i></button></section>`:'')+chips()+`<div class="seg" role="group" aria-label="Guruhlash"><button data-sm="day" aria-pressed="${ui.smode==='day'}">Kunlar</button><button data-sm="store" aria-pressed="${ui.smode==='store'}">Doʻkonlar</button></div>`;
   if(!ls.length)return h+card('',`<div class="empty">Bu davrda savdo yoʻq</div>`);
   if(ui.smode==='day'){
     const days=[...group(ls,l=>l.date)].sort((x,y)=>x[0]<y[0]?1:-1),months=group(days,([d])=>d.slice(0,7));
@@ -330,7 +331,7 @@ function stockList(){
 }
 function syncSave(){
   const n=ui.edits.size,b=$('#osave');if(b){b.hidden=!n;b.firstChild.textContent=`Saqlash · ${n} ta mahsulot`}
-  if(TG&&!ui.sheet){try{if(ui.tab==='stock'&&!ui.stack.length&&n){TG.MainButton.setText(`Saqlash · ${n} ta mahsulot`);TG.MainButton.show()}else TG.MainButton.hide()}catch(e){}}
+  if(TG&&!ui.sheet){try{const tp=ui.stack[ui.stack.length-1];if(tp&&tp.k==='import'&&IMP.files.length){const s=impState();TG.MainButton.setText(s.txt);if(s.ok)TG.MainButton.show();else TG.MainButton.hide()}else if(ui.tab==='stock'&&!ui.stack.length&&n){TG.MainButton.setText(`Saqlash · ${n} ta mahsulot`);TG.MainButton.show()}else TG.MainButton.hide()}catch(e){}}
 }
 async function saveStock(){
   const ch=[...ui.edits].filter(([,v])=>v!==''&&+v>=0);if(!ch.length){ui.edits.clear();stockList();return}
@@ -358,6 +359,7 @@ function render(keepScroll){
   const sc=$('#scr'),y=sc.scrollTop,top=ui.stack[ui.stack.length-1];
   let title=TT[ui.tab],sub='',html;
   if(top&&top.k==='day'){title=dL(top.d);sub='Kunlik savdo';html=dayScreen(top.d)}
+  else if(top&&top.k==='import'){title='Fayllarni yuklash';sub=IMP.files.length?'Buyurtmalarni tekshiring':'Excel fayllar';html=importScreen()}
   else if(top&&top.k==='store'){title=top.st;sub=top.loc;html=storeScreen(top.loc,top.st)}
   else if(ui.tab==='home'){html=home();sub=range().label}
   else if(ui.tab==='sales'){html=sales();sub=range().label}
@@ -519,6 +521,8 @@ document.addEventListener('click',async e=>{
   const a=d.a,k=ui.sheet;
   if(a==='close')closeSheet();
   else if(a==='savestock')saveStock();
+  else if(a==='import')openImport();
+  else if(a==='impsave')importSave();
   else if(a==='newdebt')debtSheet();
   else if(a==='delpay'&&k){const p=(S.payments||[]).find(z=>z.id===k.id);closeSheet();if(!p)return;const x=(S.debts||[]).find(z=>z.id===p.debt);
     try{if(x){const{id:_,...o}=x;await save('debts/'+x.id,{...o,pre:(+x.pre||0)+(+x.post||0)+(+p.amount||0),post:0,as_of:TODAY,at:Date.now()})}
@@ -547,8 +551,132 @@ document.addEventListener('input',e=>{const t=e.target;
 });
 document.addEventListener('change',e=>{if(e.target.name==='pid'&&e.target.closest('#items'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details'))return;if(d.dataset.g){if(d.open)ui.shut.delete(d.dataset.g);else ui.shut.add(d.dataset.g)}else if(d.dataset.k){if(d.open)ui.open.add(d.dataset.k);else ui.open.delete(d.dataset.k)}},true);
-if(TG){try{TG.BackButton.onClick(back);TG.MainButton.onClick(()=>{if(ui.sheet)submitSheet();else if(ui.tab==='stock')saveStock()})}catch(e){}}
+if(TG){try{TG.BackButton.onClick(back);TG.MainButton.onClick(()=>{if(ui.sheet)submitSheet();else{const tp=ui.stack[ui.stack.length-1];if(tp&&tp.k==='import')importSave();else if(ui.tab==='stock')saveStock()}})}catch(e){}}
 
+
+/* ---------- order files: rows -> orders ---------- */
+const isN=x=>typeof x==='number'&&isFinite(x);
+const pad2=n=>String(n).padStart(2,'0');
+function fileDate(v){
+  if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+pad2(v.getMonth()+1)+'-'+pad2(v.getDate());
+  const m=String(v).trim().match(/^(\d{1,2})[.,\/-](\d{1,2})[.,\/-](\d{4})$/);
+  return m?m[3]+'-'+pad2(+m[2])+'-'+pad2(+m[1]):null;
+}
+function parseOrders(rows){
+  const out=[];let cur=null;
+  for(const r of rows){
+    const b=r[1],c=r[2],d=r[3],e=r[4];
+    if(b!==null&&b!==''&&c!==null&&c!==undefined&&!isN(c)){cur={store:String(b).trim(),date:fileDate(c),ord:isN(d)?d:0,lines:[]};out.push(cur);continue}
+    if(!cur)continue;
+    if((b===null||b==='')&&c===null)continue;
+    if(isN(d)&&d>0&&isN(c)&&b!==null&&b!==''){cur.lines.push({name:String(b).replace(/\s+/g,' ').trim(),price:c,qty:d})}
+  }
+  return out.filter(o=>o.lines.length&&o.date);
+}
+
+/* ---------- order files: upload + review ---------- */
+const normName=s=>String(s).replace(/\s+/g,' ').trim().toLowerCase();
+let IMP={files:[],busy:'',err:'',pw:''};
+try{IMP.pw=localStorage.getItem('savdo_fpw')||''}catch(e){}
+const bonusOk=q=>q>=11&&q%11===0;
+const lineCalc=l=>{const bonus=l.b&&bonusOk(l.qty)?l.qty/11:0,amt=Math.round(l.price*l.qty*(l.d?0.97:1));return{bonus,amt,units:l.qty+bonus}};
+const orderTot=o=>o.lines.reduce((s,l)=>s+lineCalc(l).amt,0);
+const sidOf=(date,loc)=>date+'_'+slug(loc);
+function openImport(){IMP={files:[],busy:'',err:'',pw:IMP.pw};push({k:'import'})}
+function guessLoc(path,orders){
+  const p=String(path||'').toLowerCase();
+  for(const l of LOC_ORDER)if(p.includes(slug(l).replace('-',''))||p.includes(l.toLowerCase().replace("'",''))||p.includes(slug(l)))return l;
+  const votes={};
+  for(const o of orders)for(const x of LINES)if(String(x.store).trim().toUpperCase()===o.store.toUpperCase())votes[x.loc]=(votes[x.loc]||0)+1;
+  const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];return best?best[0]:'';
+}
+function loadLib(){
+  if(window.OrderReader)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='orders-lib.js';s.onload=ok;s.onerror=()=>no({code:'lib'});document.head.appendChild(s)});
+}
+const byName=()=>{const m=new Map();for(const[id,p]of S.products)m.set(normName(p.name),id);return m};
+async function importFiles(list){
+  const files=[...list];if(!files.length)return;
+  IMP.busy=`Oʻqilmoqda… 0/${files.length}`;IMP.err='';render(true);
+  try{await loadLib()}catch(e){IMP.busy='';IMP.err='Oʻqish moduli yuklanmadi. Internetni tekshiring.';render(true);return}
+  const names=byName(),out=[],errs=[];
+  for(let i=0;i<files.length;i++){
+    const f=files[i];IMP.busy=`Oʻqilmoqda… ${i+1}/${files.length}`;render(true);await new Promise(r=>setTimeout(r,30));
+    try{
+      const rows=await window.OrderReader.readRows(await f.arrayBuffer(),IMP.pw);
+      let orders=parseOrders(rows);
+      if(!orders.length){errs.push(f.name+': buyurtma topilmadi');continue}
+      orders=orders.map(o=>({...o,on:true,lines:o.lines.map(l=>({...l,pid:names.get(normName(l.name))||null,b:bonusOk(l.qty),d:false}))}));
+      const hd=orders[0].date,m=f.name.match(/^(\d{1,2})[.,](\d{1,2})/),fd=m?hd.slice(0,4)+'-'+pad2(+m[2])+'-'+pad2(+m[1]):hd;
+      const ff={name:f.name,date:fd,hdr:[...new Set(orders.map(o=>o.date))],loc:guessLoc(f.webkitRelativePath||'',orders),orders};
+      ff.orders.forEach(o=>{o.on=!isDup(ff,o)});out.push(ff);
+    }catch(e){errs.push(f.name+': '+(e&&e.code==='password'?'parol notoʻgʻri':e&&e.code==='nosheet'?'"Print" varagʻi yoʻq':'oʻqib boʻlmadi'))}
+  }
+  IMP.files=out;IMP.busy='';IMP.err=errs.join('\n');render();
+}
+const isDup=(f,o)=>{if(!f.loc)return false;const s=S.ships.get(sidOf(f.date,f.loc));return!!(s&&(s.lines||[]).some(x=>String(x.store).trim().toUpperCase()===o.store.toUpperCase()&&(+x.ord||0)===(+o.ord||0)))};
+const chk=(attrs,on,label,dis)=>`<label class="ic${dis?' off':''}"><input type="checkbox" ${attrs}${on?' checked':''}${dis?' disabled':''}>${label}</label>`;
+function impState(){
+  let n=0,sum=0,miss=0,noloc=0;
+  for(const f of IMP.files)for(const o of f.orders)if(o.on){n++;sum+=orderTot(o);if(!f.loc)noloc++;if(o.lines.some(l=>!l.pid))miss++}
+  return{n,sum,miss,noloc,ok:!!n&&!miss&&!noloc,txt:n?`Qoʻshish · ${n} ta buyurtma · ${money(sum)} soʻm`:'Buyurtma tanlanmagan'};
+}
+function importScreen(){
+  if(IMP.busy)return card('',`<div class="empty">${esc(IMP.busy)}</div>`);
+  if(!IMP.files.length){
+    return card('',`<div class="fs" style="margin:0"><label class="f wide"><input id="ipw" type="password" autocomplete="off" placeholder="Fayl paroli (agar bor boʻlsa)" value="${esc(IMP.pw)}" style="text-align:left"></label></div><div style="padding:0 16px 16px"><label class="mb" style="display:block;text-align:center;cursor:pointer">Excel fayllarni tanlang<input id="ifile" type="file" multiple accept=".xlsx,.xlsm,.xls" hidden></label></div>`)+
+    (IMP.err?`<div class="empty" style="color:var(--bad);white-space:pre-line">${esc(IMP.err)}</div>`:'')+
+    `<div class="empty" style="font-size:13px">Bir necha fayl tanlash mumkin. Keyingi qadamda har bir buyurtmani tekshirib, chegirmalarni belgilaysiz.</div>`;
+  }
+  const{n,sum,miss,noloc,ok,txt}=impState();let h='';
+  IMP.files.forEach((f,fi)=>{
+    const cnt=f.orders.filter(o=>o.on).length;
+    h+=`<div class="sec"><span>${esc(f.name)}</span><select data-floc="${fi}" aria-label="Joy" style="border:0;background:none;color:${f.loc?'var(--pri)':'var(--bad)'};font-weight:500;font-size:14px"><option value="">Joyni tanlang</option>${LOC_ORDER.map(l=>`<option${f.loc===l?' selected':''}>${esc(l)}</option>`).join('')}</select></div><div class="fs" style="margin:0 0 8px"><label class="f"><span>Sana${f.hdr.length&&!f.hdr.includes(f.date)?` <small style="color:var(--warn)">(fayl ichida: ${f.hdr.map(d=>dS(d)).join(', ')})</small>`:''}</span><input type="date" data-fdate="${fi}" value="${f.date}" style="text-align:right"></label></div>`;
+    f.orders.forEach((o,oi)=>{
+      const dup=isDup(f,o),el=o.lines.filter(l=>bonusOk(l.qty)),allB=el.length&&el.every(l=>l.b),allD=o.lines.every(l=>l.d),tot=orderTot(o),bad=o.lines.some(l=>!l.pid);
+      const isNew=f.loc&&!LINES.some(x=>x.loc===f.loc&&String(x.store).trim().toUpperCase()===o.store.toUpperCase());
+      h+=`<section class="card" style="${o.on?'':'opacity:.55'}"><div class="ch"><label style="display:flex;align-items:center;gap:8px;min-width:0"><input type="checkbox" data-ie="${fi}|${oi}"${o.on?' checked':''}><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.store)}</b></label><span class="num">${money(tot)}</span></div>
+      <div style="padding:0 16px 8px;color:var(--sub);font-size:13px">${dS(f.date)} ${f.date.slice(0,4)} · buyurtma ${o.ord||'—'}${isNew?' · <span style="color:var(--warn)">yangi doʻkon</span>':''}${dup?' · <span style="color:var(--warn)">bazada bor</span>':''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px">${chk(`data-ib="${fi}|${oi}"`,allB,'11+1',!el.length)}${chk(`data-id="${fi}|${oi}"`,allD,'3% chegirma')}</div>`+
+      o.lines.map((l,li)=>{const c=lineCalc(l),k=`${fi}|${oi}|${li}`;return`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto"><span><b${l.pid?'':' style="color:var(--bad)"'}>${esc(l.pid?(S.products.get(l.pid)||{}).name||l.name:l.name)}</b><small>${money(l.price)} × ${l.qty}${c.bonus?` <b style="display:inline;color:var(--good)">+${c.bonus}</b>`:''}${l.d?' · −3%':''}</small>${l.pid?'':`<select data-lp="${k}" style="margin-top:6px;max-width:100%"><option value="">Mahsulotni tanlang</option>${[...S.products].filter(([,p])=>!p.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join('')}</select>`}</span><span class="r"><b class="num">${money(c.amt)}</b><span style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px">${bonusOk(l.qty)?chk(`data-lb="${k}"`,l.b,'11+1'):''}${chk(`data-ld="${k}"`,l.d,'3%')}</span></span></div>`}).join('')+`</section>`;
+    });
+  });
+  return h+`<div class="savebar"><button class="mb tgm" data-a="impsave"${ok?'':' disabled style="opacity:.5"'}>${esc(txt)}</button>${miss?`<div class="empty" style="padding:6px;color:var(--bad)">${miss} ta buyurtmada mahsulot topilmadi</div>`:''}${noloc?`<div class="empty" style="padding:6px;color:var(--bad)">Joyni tanlang</div>`:''}</div>`;
+}
+async function importSave(){
+  const prev=new Map(),by=new Map();
+  for(const f of IMP.files)for(const o of f.orders){
+    if(!o.on)continue;const sid=sidOf(f.date,f.loc);
+    if(!by.has(sid))by.set(sid,{date:f.date,loc:f.loc,src:f.name,lines:[]});
+    for(const l of o.lines){const c=lineCalc(l);by.get(sid).lines.push({store:o.store,ord:o.ord,pid:l.pid,price:l.price,qty:l.qty,...(c.bonus?{bonus:c.bonus}:{}),...(l.d?{disc:3}:{})})}
+  }
+  let n=0,amt=0;
+  try{
+    for(const[sid,g]of by){
+      const ex=S.ships.get(sid);prev.set(sid,ex?clone(ex):null);
+      await save('shipments/'+sid,{date:g.date,location:g.loc,source:ex?ex.source||g.src:g.src,lines:[...(ex?clone(ex.lines||[]):[]),...g.lines]});
+      n+=g.lines.length;
+    }
+    IMP.files.forEach(f=>f.orders.forEach(o=>{if(o.on)amt+=orderTot(o)}));
+    const cnt=IMP.files.reduce((s,f)=>s+f.orders.filter(o=>o.on).length,0);
+    IMP={files:[],busy:'',err:'',pw:IMP.pw};ui.stack=[];ui.tab='sales';render();
+    toast(`${cnt} ta buyurtma qoʻshildi · ${money(amt)} soʻm`,async()=>{try{for(const[sid,p]of prev)await save('shipments/'+sid,p);toast('Bekor qilindi')}catch(e){fail(e)}});
+  }catch(e){fail(e)}
+}
+document.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(t.id==='ifile'){importFiles(t.files).then(()=>{});return}
+  if(t.id==='ipw'){IMP.pw=t.value;try{localStorage.setItem('savdo_fpw',t.value)}catch(x){}return}
+  const P=s=>String(s).split('|').map(Number),O=s=>{const[a,b,c]=P(s);return[IMP.files[a],IMP.files[a]&&IMP.files[a].orders[b],IMP.files[a]&&IMP.files[a].orders[b]&&IMP.files[a].orders[b].lines[c]]};
+  if(d.floc!==undefined){IMP.files[+d.floc].loc=t.value;render(true)}
+  else if(d.fdate!==undefined){if(t.value)IMP.files[+d.fdate].date=t.value;render(true)}
+  else if(d.ie){const[,o]=O(d.ie);o.on=t.checked;render(true)}
+  else if(d.ib){const[,o]=O(d.ib);o.lines.forEach(l=>{if(bonusOk(l.qty))l.b=t.checked});render(true)}
+  else if(d.id){const[,o]=O(d.id);o.lines.forEach(l=>l.d=t.checked);render(true)}
+  else if(d.lb){const[,,l]=O(d.lb);l.b=t.checked;render(true)}
+  else if(d.ld){const[,,l]=O(d.ld);l.d=t.checked;render(true)}
+  else if(d.lp){const[,,l]=O(d.lp);l.pid=t.value||null;render(true)}
+});
 
 
 /* ---------- data: Supabase Edge Function, signed by Telegram ---------- */
