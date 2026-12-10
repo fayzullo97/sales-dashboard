@@ -179,8 +179,8 @@ let LINES=[],COST=new Map(),STK=new Map(),db=null,dl=null,canWrite=true,dlgKind=
 /* ---------- derived data ---------- */
 function rebuild(){
   LINES=[];
-  for(const[sid,s]of S.ships){const loc=String(s.location||'Boshqa');(Array.isArray(s.lines)?s.lines:[]).forEach((l,i)=>{const price=+l.price||0,qty=+l.qty||0,p=S.products.get(l.pid);
-    LINES.push({sid,i,date:String(s.date),loc,store:String(l.store??'').trim()||'—',ord:+l.ord||0,pid:l.pid,name:String((p&&p.name)||l.name||'Nomaʼlum mahsulot'),price,qty,amt:price*qty})})}
+  for(const[sid,s]of S.ships){const loc=String(s.location||'Boshqa');(Array.isArray(s.lines)?s.lines:[]).forEach((l,i)=>{const price=+l.price||0,qty=+l.qty||0,bonus=+l.bonus||0,disc=+l.disc||0,p=S.products.get(l.pid);
+    LINES.push({sid,i,date:String(s.date),loc,store:String(l.store??'').trim()||'—',ord:+l.ord||0,pid:l.pid,name:String((p&&p.name)||l.name||'Nomaʼlum mahsulot'),price,qty,bonus,disc,units:qty+bonus,amt:Math.round(price*qty*(1-disc/100))})})}
   LINES.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   COST=new Map();for(const c of S.costs){if(!COST.has(c.pid))COST.set(c.pid,[]);COST.get(c.pid).push(c)}
   for(const a of COST.values())a.sort((x,y)=>x.from<y.from?-1:x.from>y.from?1:(x.at||0)-(y.at||0));
@@ -194,7 +194,7 @@ function stockOf(pid){
   const ev=STK.get(pid);if(!ev||!ev.length)return null;
   const start=ev[0].date,days=new Map(),get=d=>{if(!days.has(d))days.set(d,{add:0,sold:0,count:null});return days.get(d)};
   for(const e of ev){const o=get(e.date);if(e.kind==='count')o.count=+e.qty||0;else o.add+=(e.kind==='out'?-1:1)*(+e.qty||0)}
-  for(const l of LINES)if(l.pid===pid&&l.date>=start)get(l.date).sold+=l.qty;
+  for(const l of LINES)if(l.pid===pid&&l.date>=start)get(l.date).sold+=l.units;
   let s=0;for(const d of[...days.keys()].sort()){const o=days.get(d);s+=o.add-o.sold;if(o.count!==null)s=o.count}
   return s;
 }
@@ -217,7 +217,7 @@ function prevRange(r){
 const sel=(r,q)=>LINES.filter(l=>l.date>=r.from&&l.date<=r.to&&(ui.loc==='all'||l.loc===ui.loc)&&(!q||(l.store+' '+l.name+' '+l.loc).toLowerCase().includes(q)));
 function tally(ls){
   const a={rev:0,prof:0,cov:0,units:0,orders:new Set(),stores:new Set(),miss:new Set()};
-  for(const l of ls){a.rev+=l.amt;a.units+=l.qty;a.orders.add(l.date+'|'+l.loc+'|'+l.store);a.stores.add(l.loc+'|'+l.store);const c=costAt(l.pid,l.date);if(c===null)a.miss.add(l.pid);else{a.prof+=l.amt-c*l.qty;a.cov+=l.amt}}
+  for(const l of ls){a.rev+=l.amt;a.units+=l.units;a.orders.add(l.date+'|'+l.loc+'|'+l.store);a.stores.add(l.loc+'|'+l.store);const c=costAt(l.pid,l.date);if(c===null)a.miss.add(l.pid);else{a.prof+=l.amt-c*l.units;a.cov+=l.amt}}
   return a;
 }
 const group=(ls,key)=>{const m=new Map();for(const l of ls){const k=key(l);if(!m.has(k))m.set(k,[]);m.get(k).push(l)}return m};
@@ -263,7 +263,7 @@ function home(){
   if(ui.bar!==null&&!out[ui.bar])ui.bar=null;BK={out,lab:b=>step===1?dL(b.f):dS(b.f)+' – '+dS(b.t)};
   const sb=ui.bar===null?null:out[ui.bar],bl=b=>step===1?dS(b.f):dS(b.f)+' – '+dS(b.t);
   const locs=[...group(ls,l=>l.loc)].sort(byLoc),stores=[...group(ls,l=>l.loc+'|'+l.store)].map(([k,x])=>({k,loc:x[0].loc,store:x[0].store,v:sumAmt(x)})).sort((p,q)=>q.v-p.v).slice(0,5);
-  const prods=[...group(ls,l=>l.pid)].map(([pid,x])=>({name:x[0].name,v:sumAmt(x),q:x.reduce((s,l)=>s+l.qty,0)})).sort((p,q)=>q.v-p.v).slice(0,5);
+  const prods=[...group(ls,l=>l.pid)].map(([pid,x])=>({name:x[0].name,v:sumAmt(x),q:x.reduce((s,l)=>s+l.units,0)})).sort((p,q)=>q.v-p.v).slice(0,5);
   return chips()+
   card('',`<div class="hero"><p>${esc(r.label)} · savdo</p><div class="big num">${short(a.rev)}<span> soʻm</span></div>${pa&&pa.rev?deltaB(a.rev,pa.rev)+` <span style="color:var(--sub);font-size:13px">${esc(pr.label)} bilan</span>`:''}</div>
 <div class="mini"><div><span>Foyda</span>${a.cov?`<b class="num">${short(a.prof)}</b><span>marja ${pct(m)}</span>`:'<b>—</b><a data-tab="products" style="display:block">Tannarx kiriting</a>'}</div><div><span>Buyurtma</span><b class="num">${a.orders.size}</b><span>${plural(a.stores.size,'doʻkon')}</span></div><div><span>Sotildi</span><b class="num">${money(a.units)}</b><span>dona</span></div></div>`)+
@@ -289,13 +289,13 @@ function sales(){
       return`<button class="row go ch2" data-store="${esc(o.s)}" data-loc="${esc(loc)}"><span><b>${esc(o.s)}</b><small>${plural(n,'buyurtma')} · oxirgisi ${dS(last)}</small></span><span class="r num">${money(o.v)}</span></button>`}).join('')}</details></section>`}
   return h;
 }
-const lineBtn=l=>{const c=costAt(l.pid,l.date);return`<button class="ln" data-line="${esc(l.sid)}" data-i="${l.i}"><span>${esc(l.name)}<small>${money(l.qty)} × ${money(l.price)}${c===null?'':` · foyda ${money(l.amt-c*l.qty)}`}</small></span><span class="num">${money(l.amt)}</span></button>`};
+const lineBtn=l=>{const c=costAt(l.pid,l.date);return`<button class="ln" data-line="${esc(l.sid)}" data-i="${l.i}"><span>${esc(l.name)}<small>${money(l.qty)}${l.bonus?` +${money(l.bonus)}`:''} × ${money(l.price)}${l.disc?` · −${l.disc}%`:''}${c===null?'':` · foyda ${money(l.amt-c*l.units)}`}</small></span><span class="num">${money(l.amt)}</span></button>`};
 function dayScreen(d){
   const ls=LINES.filter(l=>l.date===d);if(!ls.length)return card('',`<div class="empty">Bu kunda savdo qolmadi</div>`);
   const a=tally(ls);let h=card('',`<div class="hero"><p>${dL(d)}</p><div class="big num">${money(a.rev)}<span> soʻm</span></div><p>${plural(a.orders.size,'buyurtma')} · ${money(a.units)} dona${a.cov?' · foyda '+money(a.prof):''}</p></div>`);
   for(const[loc,ll]of[...group(ls,l=>l.loc)].sort(byLoc)){const k='l|'+d+'|'+loc;
     h+=`<section class="card"><details data-g="${esc(k)}"${ui.shut.has(k)?'':' open'}><summary class="row lgh"><span><b>${esc(loc)}</b></span><span class="r num">${money(sumAmt(ll))}</span></summary>${[...group(ll,l=>l.store)].sort((x,y)=>(x[1][0].ord||999)-(y[1][0].ord||999)).map(([st,sl])=>{const k2='s|'+d+'|'+loc+'|'+st;
-      return`<details data-k="${esc(k2)}"${ui.open.has(k2)?' open':''}><summary class="row"><span><b>${sl[0].ord?sl[0].ord+'. ':''}${esc(st)}</b><small>${plural(sl.length,'mahsulot')} · ${money(sl.reduce((s,l)=>s+l.qty,0))} dona</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button></div></details>`}).join('')}</details></section>`}
+      return`<details data-k="${esc(k2)}"${ui.open.has(k2)?' open':''}><summary class="row"><span><b>${sl[0].ord?sl[0].ord+'. ':''}${esc(st)}</b><small>${plural(sl.length,'mahsulot')} · ${money(sl.reduce((s,l)=>s+l.units,0))} dona</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button></div></details>`}).join('')}</details></section>`}
   return h;
 }
 function storeScreen(loc,st){
@@ -391,7 +391,7 @@ function fillSheet(){
 function newProdSheet(){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
 function lineSheet(sid,i){
   const s=S.ships.get(sid),l=s&&s.lines&&s.lines[i];if(!l)return;const name=(S.products.get(l.pid)||{}).name||l.name||'Mahsulot';
-  openSheet({k:'line',sid,i},`<h2>${esc(name)}</h2><p>${esc(l.store)} · ${esc(s.location)} · ${dS(s.date)}</p>`,`<div class="fs">${fld('Narxi, soʻm',numIn('price',+l.price||0))}${fld('Soni, dona',numIn('qty',+l.qty||0,'',1))}</div><div class="fs"><button type="button" class="row" data-a="delline"><b class="danger">Qatorni oʻchirish</b></button></div>`,'Saqlash');
+  openSheet({k:'line',sid,i},`<h2>${esc(name)}</h2><p>${esc(l.store)} · ${esc(s.location)} · ${dS(s.date)}</p>`,`<div class="fs">${fld('Narxi, soʻm',numIn('price',+l.price||0))}${fld('Soni, dona',numIn('qty',+l.qty||0,'',1))}${fld('Bonus (11+1), dona',numIn('bonus',+l.bonus||0,'',1))}${fld('Chegirma, %',numIn('disc',+l.disc||0))}</div><div class="fs"><button type="button" class="row" data-a="delline"><b class="danger">Qatorni oʻchirish</b></button></div>`,'Saqlash');
 }
 const prodOpts=()=>'<option value="">Tanlang</option>'+[...S.products].filter(([,p])=>!p.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join('');
 const itemHtml=()=>`<div class="fs it"><button type="button" class="x" data-a="rmitem" aria-label="Olib tashlash"><i class="ri-close-line"></i></button><label class="f wide"><select name="pid" aria-label="Mahsulot">${prodOpts()}</select></label>${fld('Narxi, soʻm',numIn('price',''))}${fld('Soni, dona',numIn('qty','','',1))}</div>`;
@@ -417,7 +417,7 @@ async function submitSheet(){
     if(v.stock!=='')await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'Boshlangʻich sanoq',at:Date.now()});
     toast('Mahsulot qoʻshildi');
   }else if(k.k==='line'){
-    const s=S.ships.get(k.sid);if(!s)return;const lines=s.lines.map(x=>({...x}));lines[k.i]={...lines[k.i],price:+v.price||0,qty:+v.qty||0};closeSheet();await setLines(k.sid,s,lines,'Qator yangilandi');
+    const s=S.ships.get(k.sid);if(!s)return;const lines=s.lines.map(x=>({...x}));lines[k.i]={...lines[k.i],price:+v.price||0,qty:+v.qty||0,bonus:+v.bonus||0,disc:+v.disc||0};closeSheet();await setLines(k.sid,s,lines,'Qator yangilandi');
   }else if(k.k==='add'){
     const its=items().filter(x=>x.pid&&x.qty>0);if(!its.length){toast('Mahsulot va sonini kiriting');return}
     const found=[...S.ships].find(([,s])=>s.date===k.d&&String(s.location)===k.loc);if(!found)return;
