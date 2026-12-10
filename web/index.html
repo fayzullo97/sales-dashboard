@@ -414,13 +414,13 @@ function debtSheet(id){
 }
 function paySheet(){
   openSheet({k:'pay'},'<h2>Qarz qabul qilindi</h2><p>Doʻkonni tanlang va olingan summani kiriting</p>',
-  `<div class="fs"><label class="f wide"><input id="dq" autocomplete="off" placeholder="Doʻkonni qidiring" style="text-align:left"></label><input type="hidden" name="did"></div><div class="fs" id="dres" style="padding:0"></div><div class="fs">${fld('Olingan summa, soʻm',numIn('amt','','0'))}</div>`,'Saqlash');
-  dFind('');
+  `<div class="fs" style="position:relative"><label class="f wide" style="position:relative"><input id="dq" autocomplete="off" placeholder="Doʻkonni tanlang yoki qidiring" style="text-align:left;padding-right:34px"><i class="ri-arrow-down-s-line" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:20px;pointer-events:none"></i></label><input type="hidden" name="did"><div id="dres" hidden style="max-height:240px;overflow:auto;border-top:1px solid var(--line)"></div></div><div id="dsel"></div><div class="fs">${fld('Olingan summa, soʻm',numIn('amt','','0'))}</div>`,'Saqlash');
 }
 function dFind(q){
-  const r=$('#dres');if(!r)return;q=q.trim().toLowerCase();$('#sf [name=did]').value='';
-  const l=(S.debts||[]).filter(d=>(+d.pre||0)+(+d.post||0)>0&&(!q||String(d.name).toLowerCase().includes(q)||String(d.loc).toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(b.name)).slice(0,8);
+  const r=$('#dres');if(!r)return;q=q.trim().toLowerCase();$('#sf [name=did]').value='';$('#dsel').innerHTML='';
+  const l=(S.debts||[]).filter(d=>(+d.pre||0)+(+d.post||0)>0&&(!q||String(d.name).toLowerCase().includes(q)||String(d.loc).toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(b.name));
   r.innerHTML=l.length?l.map(d=>`<button type="button" class="row" data-pick="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(d.loc)}</small></span><span class="r"><b class="num">${money((+d.pre||0)+(+d.post||0))}</b></span></button>`).join(''):'<div class="empty" style="padding:14px">Topilmadi</div>';
+  r.hidden=false;
 }
 function newProdSheet(){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
 function lineSheet(sid,i){
@@ -515,7 +515,7 @@ document.addEventListener('click',async e=>{
   if(d.addto){const[a,b,...c]=d.addto.split('|');addSheet(a,b,c.join('|'));return}
   if(t.id==='back'){back();return}
   if(t.id==='hact'||t.id==='fab'){if(ui.tab==='debts')paySheet();else newProdSheet();return}
-  if(d.pick){const x=(S.debts||[]).find(z=>z.id===d.pick);if(x){$('#sf [name=did]').value=x.id;$('#dq').value=x.name;$('#dres').innerHTML=`<div class="row" style="cursor:default"><span><b>${esc(x.name)}</b><small>${esc(x.loc)}</small></span><span class="r"><b class="num">${money((+x.pre||0)+(+x.post||0))}</b><small>qarz</small></span></div>`;const a=$('#sf [name=amt]');if(a)a.focus()}return}
+  if(d.pick){const x=(S.debts||[]).find(z=>z.id===d.pick);if(x){$('#sf [name=did]').value=x.id;$('#dq').value=x.name;$('#dres').hidden=true;$('#dsel').innerHTML=`<div class="fs"><div class="row" style="cursor:default"><span><b>${esc(x.name)}</b><small>${esc(x.loc)}</small></span><span class="r"><b class="num">${money((+x.pre||0)+(+x.post||0))}</b><small>qarz</small></span></div></div>`;const a=$('#sf [name=amt]');if(a)a.focus()}return}
   const a=d.a,k=ui.sheet;
   if(a==='close')closeSheet();
   else if(a==='savestock')saveStock();
@@ -533,6 +533,8 @@ document.addEventListener('click',async e=>{
   else if(a==='archive'||a==='restore'){const p=S.products.get(k.id);closeSheet();try{await save('products/'+k.id,{...clone(p),archived:a==='archive'});toast(a==='archive'?'Arxivga olindi':'Qayta tiklandi')}catch(x){fail(x)}}
   else if(a==='delprod'){const id=k.id;closeSheet();await removeDoc('products',id,'Mahsulot oʻchirildi')}
 });
+document.addEventListener('focusin',e=>{if(e.target.id==='dq'){e.target.select();dFind('')}});
+document.addEventListener('click',e=>{const q=$('#dq');if(q&&!e.target.closest('#dres')&&e.target!==q){const r=$('#dres');if(r)r.hidden=true}});
 document.addEventListener('submit',e=>{e.preventDefault();submitSheet()});
 $('#shw').addEventListener('click',e=>{if(e.target.id==='shw')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet)closeSheet()});
