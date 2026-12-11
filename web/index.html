@@ -91,7 +91,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 .tab i{font-size:25px;margin:2px 0 1px}.tab button[aria-current]{color:var(--pri);background:var(--fill-tertiary)}
 </style>
 <div class="app" id="app">
-<header class="top"><h1><span id="ttl">Umumiy</span><small id="tsub"></small></h1></header>
+<header class="top"><h1 id="hh"><span id="ttl">Umumiy</span><small id="tsub"></small></h1><button class="hdd" id="hdd" data-a="period" aria-haspopup="dialog" hidden><span></span><i class="ri-arrow-down-s-line"></i></button></header>
 <style>
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:5px 16px}
 .chip{position:relative;flex:none;height:34px;padding:0 14px;border-radius:var(--radius-capsule);border:0;background:var(--bg);color:var(--ink);font-weight:500;font-size:15px;letter-spacing:-.23px;cursor:pointer;transition:background-color .15s,color .15s}
@@ -271,6 +271,9 @@ input[type=checkbox]:checked{animation:cbpop .3s cubic-bezier(.34,1.56,.64,1)}
 .pbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbtn i{font-size:22px;flex:none}.pbtn:active{transform:scale(.97)}
 .top h1{transition:opacity .2s}.top.big h1{opacity:0}.top.big.sc h1{opacity:1}
 .row.off{opacity:.4;cursor:default}.row:disabled{cursor:default}
+
+.hdd{display:inline-flex;align-items:center;gap:4px;min-height:44px;max-width:100%;padding:0 10px 0 16px;border:0;border-radius:var(--radius-capsule);background:none;color:var(--ink);font-size:20px;line-height:24px;letter-spacing:-.45px;font-weight:700;cursor:pointer;transition:background-color .15s,transform .14s}
+.hdd[hidden]{display:none}.hdd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hdd i{font-size:24px;flex:none;color:var(--sub)}.hdd:active{background:var(--fill-tertiary);transform:scale(.97)}
 </style>
 <div class="shw" id="shw"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"><span id="toastt"></span><button id="toastu" hidden>Qaytarish</button></div>
@@ -376,6 +379,7 @@ function toast(msg,undo){haptic(/qoʻshildi|saqlandi|Saqlandi|olindi|bekor qilin
 function hideToast(){$('#toast').classList.remove('on')}
 const PRE=[['month','Shu oy'],['last','Oʻtgan oy'],['q','3 oy'],['all','Hammasi']];
 const chips=()=>'';
+function perLabel(){const t=parse(TODAY),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);if(ui.preset==='month')return cap(MONL[t.getMonth()])+' '+t.getFullYear();if(ui.preset==='ym'&&ui.ym)return cap(MONL[+ui.ym.slice(5)-1])+' '+ui.ym.slice(0,4);if(ui.preset==='q')return'Oxirgi 3 oy';if(ui.preset==='all')return'Butun davr';return range().label}
 const chipsOld=()=>`<div class="chips" role="group" aria-label="Davr">${PRE.map(([k,t])=>`<button class="chip" data-pre="${k}" aria-pressed="${ui.preset===k}">${t}</button>`).join('')}</div>`;
 const card=(title,body,right)=>`<section class="card">${title?`<div class="ch"><span>${title}</span>${right||''}</div>`:''}${body}</section>`;
 const deltaB=(a,b)=>{if(!b)return'';const d=(a-b)/b;return`<span class="dl ${d>=0?'up':'dn'}"><i class="ri-arrow-${d>=0?'up':'down'}-line"></i>${pct(Math.abs(d))}</span>`};
@@ -525,9 +529,9 @@ function render(keepScroll){
   else if(ui.tab==='stock'&&!top){if(!$('#olist'))sc.innerHTML=stockTab();stockList()}
   else{sc.innerHTML=html;if(ui.tab==='debts'&&!top)debtList();if((top&&top.k==='stores')||(ui.tab==='stores'&&!top))storeList()}
   $('#ttl').textContent=title;$('#tsub').textContent=top?sub:'';
-  {const hd=$('.top');hd.classList.toggle('big',!top);hd.classList.toggle('sc',false);const o=$('#lt');if(o)o.remove();
-   if(!top){const d=document.createElement('div');d.id='lt';d.className='lt';const per=ui.tab==='home'||ui.tab==='sales';
-    d.innerHTML=`<h1>${esc(title)}</h1>`+(per?`<button class="pbtn" data-a="period" aria-haspopup="dialog" aria-label="Davrni tanlash: ${esc(range().label)}"><span>${esc(range().label)}</span><i class="ri-arrow-down-s-line"></i></button>`:sub?`<p>${esc(sub)}</p>`:'');sc.prepend(d)}}
+  {const hd=$('.top'),per=!top&&(ui.tab==='home'||ui.tab==='sales');hd.classList.toggle('big',!top&&!per);hd.classList.toggle('sc',false);const o=$('#lt');if(o)o.remove();
+   const hb=$('#hdd');hb.hidden=!per;$('#hh').hidden=per;if(per){const l=perLabel();hb.firstElementChild.textContent=l;hb.setAttribute('aria-label','Davrni tanlash: '+l)}
+   if(!top&&!per){const d=document.createElement('div');d.id='lt';d.className='lt';d.innerHTML=`<h1>${esc(title)}</h1>`+(sub?`<p>${esc(sub)}</p>`:'');sc.prepend(d)}}
   try{if(TG){top?TG.BackButton.show():TG.BackButton.hide()}}catch(e){}
   syncFab();
   {const main=['home','sales','debts'];$$('.tab button[data-tab]').forEach(b=>{const on=b.dataset.tab===ui.tab,i=b.querySelector('i');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(i)i.className=i.className.replace(on?/-line$/:/-fill$/,on?'-fill':'-line')});
