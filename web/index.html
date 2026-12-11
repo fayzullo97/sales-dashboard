@@ -443,7 +443,7 @@ function debtList(){
   const g=[...group(open,d=>d.loc||'Boshqa')].sort(byLoc);
   const el=$('#dlist');if(!el)return;
   el.innerHTML=card('',g.length?g.map(([loc,x])=>{x.sort(cmp);
-    return`<div class="row lgh" style="cursor:default"><span><b>${esc(loc)}</b></span><span class="r num">${money(x.reduce((s,d)=>s+amt(d),0))}</span></div>`+x.map(d=>`<button class="row ch2" data-debt="${esc(d.id)}"><span><b>${esc(d.name)}</b>${M==='old'&&/^\d{4}-\d\d-\d\d$/.test(d.as_of||'')?`<small>${dS(d.as_of)} holatiga</small>`:''}</span><span class="r"><b class="num">${money(amt(d))}</b></span></button>`).join('')}).join(''):`<div class="empty">Mos doʻkon topilmadi</div>`);
+    return`<div class="row lgh" style="cursor:default"><span><b>${esc(loc)}</b></span><span class="r num">${money(x.reduce((s,d)=>s+amt(d),0))}</span></div>`+x.map(d=>`<button class="row ch2" data-debt="${esc(d.id)}"><span><b>${esc(d.name)}</b></span><span class="r"><b class="num">${money(amt(d))}</b></span></button>`).join('')}).join(''):`<div class="empty">Mos doʻkon topilmadi</div>`);
 }
 const paysOf=()=>(S.payments||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0));
 const payRow=p=>`<button class="row ch2" data-payid="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${dS(p.date)} ${parse(p.date).getFullYear()}</small></span><span class="r"><b class="num" style="color:var(--good,#1a9b5a)">+${money(+p.amount||0)}</b></span></button>`;
