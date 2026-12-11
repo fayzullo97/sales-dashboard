@@ -281,6 +281,7 @@ input[type=checkbox]:checked{animation:cbpop .3s cubic-bezier(.34,1.56,.64,1)}
 @keyframes rot{0%{opacity:0;transform:translateY(80%)}9%,42%{opacity:1;transform:none}51%,100%{opacity:0;transform:translateY(-80%)}}
 @media (prefers-reduced-motion:reduce){.rot span:first-child{opacity:1!important}}
 .mini .mr{display:flex;align-items:center;gap:6px;padding:0!important;border:0!important;flex-wrap:wrap}.mini .mr span.badge{display:inline-block;color:var(--good,#1a9b5a);background:color-mix(in srgb,var(--good,#1a9b5a) 14%,transparent)}
+.lnk{display:inline-flex;align-items:center;gap:0;min-height:32px;padding:0 0 0 10px;border:0;background:none;color:var(--pri);font-size:15px;font-weight:500;letter-spacing:-.23px;cursor:pointer}.lnk i{font-size:18px}.lnk:active{opacity:.5}
 </style>
 <div class="shw" id="shw"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"><span id="toastt"></span><button id="toastu" hidden>Qaytarish</button></div>
@@ -386,6 +387,7 @@ function toast(msg,undo){haptic(/qoʻshildi|saqlandi|Saqlandi|olindi|bekor qilin
 function hideToast(){$('#toast').classList.remove('on')}
 const PRE=[['month','Shu oy'],['last','Oʻtgan oy'],['q','3 oy'],['all','Hammasi']];
 const chips=()=>'';
+const LNK=k=>`<button class="lnk" data-go="${k}">Barchasi<i class="ri-arrow-right-s-line"></i></button>`;
 function perLabel(){const t=parse(TODAY),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);if(ui.preset==='month')return cap(MONL[t.getMonth()])+' '+t.getFullYear();if(ui.preset==='ym'&&ui.ym)return cap(MONL[+ui.ym.slice(5)-1])+' '+ui.ym.slice(0,4);if(ui.preset==='q')return'Oxirgi 3 oy';if(ui.preset==='all')return'Butun davr';return range().label}
 const chipsOld=()=>`<div class="chips" role="group" aria-label="Davr">${PRE.map(([k,t])=>`<button class="chip" data-pre="${k}" aria-pressed="${ui.preset===k}">${t}</button>`).join('')}</div>`;
 const card=(title,body,right)=>`<section class="card">${title?`<div class="ch"><span>${title}</span>${right||''}</div>`:''}${body}</section>`;
@@ -411,8 +413,8 @@ function home(){
 <div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>Foyda</span>${a.cov?`<div class="mr"><b class="num">${short(a.prof)}</b><span class="badge" title="Marja">${pct(m)}</span></div>`:'<b>—</b><a data-tab="products" style="display:block">Tannarx kiriting</a>'}</div><div><span>Buyurtma</span><b class="num">${a.orders.size}</b></div></div>`)+
   card(step===1?'Kunlik savdo':'Haftalik savdo',`<div class="bsel" id="bsel">${sb?`${esc(BK.lab(sb))}: <b class="num">${money(sb.v)} soʻm</b>`:'Ustunlarni bosing yoki suring'}</div><div class="bars" id="bars"><div class="btip" id="btip" hidden></div>${out.map((b,i)=>`<button data-bar="${i}" aria-pressed="${ui.bar===i}" aria-label="${esc(bl(b))}: ${money(b.v)} soʻm"><i style="height:${b.v?Math.max(3,b.v/max*100):0}%;--i:${i}"></i></button>`).join('')}</div><div class="bx"><span>${dS(out[0].f)}</span>${out.length>2?`<span>${dS(out[Math.floor(out.length/2)].f)}</span>`:''}<span>${dS(out[out.length-1].t)}</span></div>`)+
   card('Hududlar',locs.map(([loc,x])=>{const v=sumAmt(x);return`<div class="row"><span><b>${esc(loc)}</b><div class="share"><i style="width:${v/a.rev*100}%"></i></div></span><span class="r"><b class="num">${short(v)}</b><small>${pct(v/a.rev)}</small></span></div>`}).join(''))+
-  card('Eng yaxshi doʻkonlar',stores.map((s,i)=>`<button class="row rk" data-store="${esc(s.store)}" data-loc="${esc(s.loc)}"><em>${i+1}</em><span><b>${esc(s.store)}</b><small>${esc(s.loc)}</small></span><span class="r num">${short(s.v)}</span></button>`).join(''))+
-  card('Eng koʻp sotilgan',prods.map((p,i)=>`<div class="row rk"><em>${i+1}</em><span><b>${esc(p.name)}</b><small>${money(p.q)} dona</small></span><span class="r num">${short(p.v)}</span></div>`).join(''));
+  card('Eng yaxshi doʻkonlar',stores.map((s,i)=>`<button class="row rk" data-store="${esc(s.store)}" data-loc="${esc(s.loc)}"><em>${i+1}</em><span><b>${esc(s.store)}</b><small>${esc(s.loc)}</small></span><span class="r num">${short(s.v)}</span></button>`).join(''),LNK('s'))+
+  card('Eng koʻp sotilgan',prods.map((p,i)=>`<div class="row rk"><em>${i+1}</em><span><b>${esc(p.name)}</b><small>${money(p.q)} dona</small></span><span class="r num">${short(p.v)}</span></div>`).join(''),LNK('p'));
 }
 
 /* ---------- Savdo ---------- */
@@ -733,6 +735,7 @@ document.addEventListener('pointerup',endDrag);document.addEventListener('pointe
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-tab],a');if(!t)return;const d=t.dataset;
+  if(d.go){haptic();if(d.go==='s'){ui.smode='store';go('sales')}else go('products');return}
   if(d.a==='period'){haptic();periodSheet();return}
   if(d.per){const v=d.per;if(v.startsWith('ym:')){ui.preset='ym';ui.ym=v.slice(3)}else ui.preset=v;ui.bar=null;haptic();closeSheet();anim('s');render();return}
   if(d.a==='plus'){pop('p');return}if(d.a==='more'){pop('t');return}if(d.a==='popx'){pop('');return}
