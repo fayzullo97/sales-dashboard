@@ -509,7 +509,7 @@ function debtSheet(id){
   const d=id?(S.debts||[]).find(x=>x.id===id):null;if(id&&!d)return;
   const locs=[...new Set([...LOCS,...(S.debts||[]).map(x=>x.loc).filter(Boolean)])];
   openSheet({k:'debt',id},`<h2>${d?esc(d.name):'Yangi qarz'}</h2><p>${d?esc(d.loc||''):'Doʻkon qarzini qoʻshing'}</p>`,
-  `<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" value="${esc(d?d.name:'')}" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${(d?d.loc:'Boshqa')===l?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}${fld('Qarz, soʻm',numIn('pre',d?(+d.pre||0)+(+d.post||0):''))}</div>${d&&paysOf().some(p=>p.debt===d.id)?'<div class="sec">Toʻlovlar</div><div class="fs">'+paysOf().filter(p=>p.debt===d.id).map(payRow).join('')+'</div>':''}${d?'<div class="fs"><button type="button" class="row" data-a="deldebt"><b class="danger">Qarzni oʻchirish</b></button></div>':''}`,'Saqlash');
+  `<div class="fs">${d?fld('Doʻkon',`<span style="color:var(--sub)">${esc(d.name)}</span>`)+fld('Joyi',`<span style="color:var(--sub)">${esc(d.loc||'—')}</span>`):`<label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${l==='Boshqa'?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}`}${fld('Qarz, soʻm',numIn('pre',d?(+d.pre||0)+(+d.post||0):''))}</div>${d&&paysOf().some(p=>p.debt===d.id)?'<div class="sec">Toʻlovlar</div><div class="fs">'+paysOf().filter(p=>p.debt===d.id).map(payRow).join('')+'</div>':''}${d?'<div class="fs"><button type="button" class="row" data-a="deldebt"><b class="danger">Qarzni oʻchirish</b></button></div>':''}`,'Saqlash');
 }
 function paySheet(){
   openSheet({k:'pay'},'<h2>Toʻlov qabul qilish</h2><p>Doʻkonni tanlang va olingan summani kiriting</p>',
@@ -560,8 +560,8 @@ async function submitSheet(){
     const yid=nid('y');closeSheet();await save('payments/'+yid,{debt:x.id,name:x.name,amount:paid,date:TODAY,at:Date.now()});await save('debts/'+x.id,{...old,pre:cur-paid,post:0,as_of:TODAY,at:Date.now()});
     toast(`${x.name}: ${money(paid)} soʻm olindi, qoldi ${money(cur-paid)}`,()=>Promise.all([save('debts/'+x.id,clone(old)),save('payments/'+yid,null)]).catch(fail));
   }else if(k.k==='debt'){
-    const name=String(v.name||'').trim();if(!name){toast('Doʻkon nomini yozing');return}
-    const old=k.id?(S.debts||[]).find(x=>x.id===k.id):null,d={name,loc:String(v.loc||'Boshqa'),pre:Math.max(0,+v.pre||0),post:0,note:'',as_of:TODAY,at:Date.now()};
+    const old=k.id?(S.debts||[]).find(x=>x.id===k.id):null,name=old?old.name:String(v.name||'').trim();if(!name){toast('Doʻkon nomini yozing');return}
+    const d={name,loc:old?old.loc:String(v.loc||'Boshqa'),pre:Math.max(0,+v.pre||0),post:0,note:'',as_of:TODAY,at:Date.now()};
     closeSheet();await save('debts/'+(k.id||nid('d')),d);toast('Saqlandi');
   }else if(k.k==='line'){
     const s=S.ships.get(k.sid);if(!s)return;const lines=s.lines.map(x=>({...x}));lines[k.i]={...lines[k.i],price:+v.price||0,qty:+v.qty||0,bonus:+v.bonus||0,disc:+v.disc||0};closeSheet();await setLines(k.sid,s,lines,'Qator yangilandi');
