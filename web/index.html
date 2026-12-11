@@ -263,6 +263,14 @@ input[type=checkbox]:checked{animation:cbpop .3s cubic-bezier(.34,1.56,.64,1)}
 .pop button{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 14px;border:0;border-radius:20px;background:none;color:var(--ink);font-size:17px;letter-spacing:-.43px;text-align:left;cursor:pointer;white-space:nowrap}
 .pop button i{font-size:22px;flex:none}.pop button:active{background:var(--fill-tertiary)}.pop button[aria-current]{background:var(--fill-tertiary);font-weight:600}
 .pop.right button+button{box-shadow:none}
+
+.ri-check-line{--ic:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTUgMTIuOGw0LjQgNC40TDE5IDcuNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==")}
+.lt{padding:6px 4px 14px}.lt h1{margin:0;font-size:34px;line-height:41px;letter-spacing:.4px;font-weight:700;text-align:left}
+.lt p{margin:2px 0 0;color:var(--sub);font-size:15px;line-height:20px;letter-spacing:-.23px}
+.pbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;margin-top:10px;padding:0 12px 0 18px;border:0;border-radius:var(--radius-capsule);background:var(--fill-tertiary);color:var(--pri);font-size:17px;font-weight:600;letter-spacing:-.43px;cursor:pointer}
+.pbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbtn i{font-size:22px;flex:none}.pbtn:active{transform:scale(.97)}
+.top h1{transition:opacity .2s}.top.big h1{opacity:0}.top.big.sc h1{opacity:1}
+.row.off{opacity:.4;cursor:default}.row:disabled{cursor:default}
 </style>
 <div class="shw" id="shw"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"><span id="toastt"></span><button id="toastu" hidden>Qaytarish</button></div>
@@ -321,6 +329,7 @@ const sellOf=pid=>{const p=S.products.get(pid),v=p&&p.sell;return v!==undefined&
 const lastPrice=(pid,loc,store)=>{let any=null;for(let i=LINES.length-1;i>=0;i--){const l=LINES[i];if(l.pid!==pid)continue;if(loc&&l.loc===loc&&l.store===store)return l.price;if(any===null)any=l.price}return any};
 function range(){
   const t=parse(TODAY),y=t.getFullYear(),m=t.getMonth();
+  if(ui.preset==='ym'&&/^\d{4}-\d\d$/.test(ui.ym||'')){const yy=+ui.ym.slice(0,4),mm=+ui.ym.slice(5)-1,f=new Date(yy,mm,1);return{from:iso(f),to:iso(new Date(yy,mm+1,0)),label:yy+'-yil '+MONL[mm]}}
   if(ui.preset==='last'){const f=new Date(y,m-1,1);return{from:iso(f),to:iso(new Date(y,m,0)),label:f.getFullYear()+'-yil '+MONL[f.getMonth()]}}
   if(ui.preset==='q'){const f=new Date(y,m-2,1);return{from:iso(f),to:TODAY,label:MONL[f.getMonth()]+' – '+MONL[m]+', '+y}}
   if(ui.preset==='all'){const f=LINES.length?LINES[0].date:TODAY,e=LINES.length?LINES[LINES.length-1].date:TODAY;return{from:f,to:e>TODAY?e:TODAY,label:'Butun davr',all:true}}
@@ -330,6 +339,7 @@ function range(){
 function prevRange(r){
   if(r.all)return null;
   if(ui.preset==='month'){const t=parse(r.to),f=new Date(t.getFullYear(),t.getMonth()-1,1),last=new Date(t.getFullYear(),t.getMonth(),0).getDate(),d=Math.min(t.getDate(),last);return{from:iso(f),to:iso(new Date(f.getFullYear(),f.getMonth(),d)),label:'1–'+d+'-'+MONL[f.getMonth()]}}
+  if(ui.preset==='ym'){const f=parse(r.from),p=new Date(f.getFullYear(),f.getMonth()-1,1);return{from:iso(p),to:iso(new Date(f.getFullYear(),f.getMonth(),0)),label:MONL[p.getMonth()]}}
   if(ui.preset==='last'){const f=parse(r.from),p=new Date(f.getFullYear(),f.getMonth()-1,1);return{from:iso(p),to:iso(new Date(f.getFullYear(),f.getMonth(),0)),label:MONL[p.getMonth()]}}
   const n=span(r.from,r.to)+1;return{from:addDays(r.from,-n),to:addDays(r.from,-1),label:'oldingi '+n+' kun'};
 }
@@ -356,7 +366,7 @@ async function removeDoc(col,id,msg){const prev=S[col].find(x=>x.id===id);if(!pr
 
 /* ---------- app shell ---------- */
 let BK=null;
-const ui={tab:'home',stack:[],preset:'month',from:'',to:'',loc:'all',smode:'day',pq:'',pop:'',oq:'',stq:'',dq:'',dsort:'sum',bar:null,open:new Set(),shut:new Set(),edits:new Map(),sheet:null};
+const ui={tab:'home',stack:[],preset:'month',from:'',to:'',loc:'all',smode:'day',pq:'',ym:'',pop:'',oq:'',stq:'',dq:'',dsort:'sum',bar:null,open:new Set(),shut:new Set(),edits:new Map(),sheet:null};
 const TG=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData?window.Telegram.WebApp:null;
 if(TG){try{TG.ready();TG.expand();document.body.classList.add('tg')}catch(e){}}
 const haptic=k=>{try{const H=TG&&TG.HapticFeedback;if(!H)return;if(k==='l'||k==='m')H.impactOccurred(k==='l'?'light':'medium');else if(k==='ok'||k==='err'||k==='warn')H.notificationOccurred(k==='ok'?'success':k==='err'?'error':'warning');else H.selectionChanged()}catch(e){}};
@@ -365,7 +375,8 @@ let tt=0;
 function toast(msg,undo){haptic(/qoʻshildi|saqlandi|Saqlandi|olindi|bekor qilindi|Bekor qilindi/.test(msg)?'ok':/Ulanmagan|toʻlgan|boʻlmadi|xato/i.test(msg)?'err':'warn');$('#toastt').textContent=msg;const u=$('#toastu');u.hidden=!undo;u.onclick=undo?()=>{hideToast();undo()}:null;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(hideToast,undo?7000:3000)}
 function hideToast(){$('#toast').classList.remove('on')}
 const PRE=[['month','Shu oy'],['last','Oʻtgan oy'],['q','3 oy'],['all','Hammasi']];
-const chips=()=>`<div class="chips" role="group" aria-label="Davr">${PRE.map(([k,t])=>`<button class="chip" data-pre="${k}" aria-pressed="${ui.preset===k}">${t}</button>`).join('')}</div>`;
+const chips=()=>'';
+const chipsOld=()=>`<div class="chips" role="group" aria-label="Davr">${PRE.map(([k,t])=>`<button class="chip" data-pre="${k}" aria-pressed="${ui.preset===k}">${t}</button>`).join('')}</div>`;
 const card=(title,body,right)=>`<section class="card">${title?`<div class="ch"><span>${title}</span>${right||''}</div>`:''}${body}</section>`;
 const deltaB=(a,b)=>{if(!b)return'';const d=(a-b)/b;return`<span class="dl ${d>=0?'up':'dn'}"><i class="ri-arrow-${d>=0?'up':'down'}-line"></i>${pct(Math.abs(d))}</span>`};
 
@@ -513,7 +524,10 @@ function render(keepScroll){
   if(ui.tab==='products'&&!top){if(!$('#plist'))sc.innerHTML=products();prodList()}
   else if(ui.tab==='stock'&&!top){if(!$('#olist'))sc.innerHTML=stockTab();stockList()}
   else{sc.innerHTML=html;if(ui.tab==='debts'&&!top)debtList();if((top&&top.k==='stores')||(ui.tab==='stores'&&!top))storeList()}
-  $('#ttl').textContent=title;$('#tsub').textContent=sub;
+  $('#ttl').textContent=title;$('#tsub').textContent=top?sub:'';
+  {const hd=$('.top');hd.classList.toggle('big',!top);hd.classList.toggle('sc',false);const o=$('#lt');if(o)o.remove();
+   if(!top){const d=document.createElement('div');d.id='lt';d.className='lt';const per=ui.tab==='home'||ui.tab==='sales';
+    d.innerHTML=`<h1>${esc(title)}</h1>`+(per?`<button class="pbtn" data-a="period" aria-haspopup="dialog" aria-label="Davrni tanlash: ${esc(range().label)}"><span>${esc(range().label)}</span><i class="ri-arrow-down-s-line"></i></button>`:sub?`<p>${esc(sub)}</p>`:'');sc.prepend(d)}}
   try{if(TG){top?TG.BackButton.show():TG.BackButton.hide()}}catch(e){}
   syncFab();
   {const main=['home','sales','debts'];$$('.tab button[data-tab]').forEach(b=>{const on=b.dataset.tab===ui.tab,i=b.querySelector('i');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(i)i.className=i.className.replace(on?/-line$/:/-fill$/,on?'-fill':'-line')});
@@ -525,7 +539,7 @@ function render(keepScroll){
 function syncFab(){const pl=$('#plus');if(pl)pl.classList.toggle('gone',!canWrite||!!ui.stack.length||!!ui.sheet);$('#app').style.setProperty('--navh',$('.tab').offsetHeight+'px')}
 function syncPop(){const k=ui.pop;$('#popw').classList.toggle('on',!!k);$('#popt').classList.toggle('on',k==='t');$('#popp').classList.toggle('on',k==='p');$('#plus').classList.toggle('open',k==='p')}
 function pop(k){ui.pop=ui.pop===k?'':k;haptic();syncPop()}
-$('#scr').addEventListener('scroll',()=>syncFab(),{passive:true});addEventListener('resize',syncFab);
+$('#scr').addEventListener('scroll',()=>{syncFab();const h=$('.top');if(h.classList.contains('big'))h.classList.toggle('sc',$('#scr').scrollTop>44)},{passive:true});addEventListener('resize',syncFab);
 let rq=0;const schedule=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;rebuild();render(true);fillSheet()})};
 function go(tab){if(ui.pop){ui.pop='';syncPop()}if(ui.tab===tab&&!ui.stack.length){$('#scr').scrollTo({top:0,behavior:'smooth'});return}ui.tab=tab;ui.stack=[];$('#scr').innerHTML='';haptic();anim('t');render()}
 function push(s){ui.stack.push(s);anim('f');render()}
@@ -595,6 +609,17 @@ async function renameStore(oldLoc,oldName,newLoc,newName){
       for(const p of(S.payments||[]).filter(p=>p.debt===d.id)){const{id:___,...pr}=p;await put('payments/'+p.id,{...pr,name:newName})}}
   }
   return prev;
+}
+const capz=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function periodSheet(){
+  const t=parse(TODAY),cy=t.getFullYear(),cm=t.getMonth(),has=new Set(LINES.map(l=>l.date.slice(0,7)));
+  const cur=ui.preset==='ym'?'ym:'+ui.ym:ui.preset;
+  const row=(v,title,sub,dis)=>`<button type="button" class="row${dis?' off':''}" data-per="${v}"${dis?' disabled':''}><span><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="r">${cur===v?'<i class="ri-check-line" style="color:var(--pri);font-size:22px"></i>':''}</span></button>`;
+  const first=LINES.length?LINES[0].date.slice(0,7):TODAY.slice(0,7);let y=+first.slice(0,4),m=+first.slice(5)-1;const ms=[];
+  while(y<cy||(y===cy&&m<cm)){ms.push([y,m]);m++;if(m>11){m=0;y++}}
+  const months=ms.reverse().map(([y,m])=>{const k=y+'-'+String(m+1).padStart(2,'0'),n=has.has(k);return row('ym:'+k,capz(MONL[m])+' '+y,n?'':'Maʼlumot yoʻq',!n)}).join('');
+  openSheet({k:'period'},'<h2>Davrni tanlang</h2><p>Hisobot qaysi davr uchun koʻrsatilsin</p>',
+   `<div class="fs">${row('month','Shu oy',capz(MONL[cm])+' '+cy+', bugungacha')}${row('q','Oxirgi 3 oy','')}${row('all','Butun davr','')}</div>${months?`<div class="sec">Oylar</div><div class="fs">${months}</div>`:''}`);
 }
 function paySheet(){
   openSheet({k:'pay'},'<h2>Toʻlov qabul qilish</h2><p>Doʻkonni tanlang va olingan summani kiriting</p>',
@@ -697,6 +722,8 @@ document.addEventListener('pointerup',endDrag);document.addEventListener('pointe
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-tab],a');if(!t)return;const d=t.dataset;
+  if(d.a==='period'){haptic();periodSheet();return}
+  if(d.per){const v=d.per;if(v.startsWith('ym:')){ui.preset='ym';ui.ym=v.slice(3)}else ui.preset=v;ui.bar=null;haptic();closeSheet();anim('s');render();return}
   if(d.a==='plus'){pop('p');return}if(d.a==='more'){pop('t');return}if(d.a==='popx'){pop('');return}
   if(d.act){ui.pop='';syncPop();haptic('m');if(d.act==='order')openImport();else if(d.act==='prod')newProdSheet();else if(d.act==='pay')paySheet();else if(d.act==='store')storeSheet();return}
   if(t.closest('#shw')&&!t.closest('#sheet'))return;
