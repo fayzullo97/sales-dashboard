@@ -86,8 +86,8 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 .ib:active{background:var(--weak)}
 #scr{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--top) + 8px) 16px calc(var(--navh) + 24px);scroll-padding-top:calc(var(--top) + 8px)}
 /* floating Liquid Glass tab bar */
-.tab{position:absolute;left:16px;right:16px;bottom:max(8px,env(safe-area-inset-bottom));z-index:4;height:66px;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:4px;border-radius:var(--radius-capsule);background:var(--glass-medium);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--shadow-glass-medium)}
-.tab button{border:0;background:none;border-radius:var(--radius-capsule);display:grid;justify-items:center;align-content:center;gap:1px;padding:0;color:var(--ink);font-size:11px;line-height:13px;letter-spacing:.06px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;white-space:nowrap;overflow:hidden}
+.tab{position:absolute;left:16px;right:16px;bottom:max(8px,env(safe-area-inset-bottom));z-index:4;height:66px;display:flex;gap:0;padding:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;border-radius:var(--radius-capsule);background:var(--glass-medium);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--shadow-glass-medium)}
+.tab::-webkit-scrollbar{display:none}.tab button{flex:0 0 calc((100% - 0px)/5.4);scroll-snap-align:center;border:0;background:none;border-radius:var(--radius-capsule);display:grid;justify-items:center;align-content:center;gap:1px;padding:0;color:var(--ink);font-size:11px;line-height:13px;letter-spacing:.06px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;white-space:nowrap;overflow:hidden}
 .tab i{font-size:25px;margin:2px 0 1px}.tab button[aria-current]{color:var(--pri);background:var(--fill-tertiary)}
 </style>
 <div class="app" id="app">
@@ -123,6 +123,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 <nav class="tab" aria-label="Boʻlimlar">
 <button data-tab="home"><i class="ri-home-5-line"></i>Umumiy</button>
 <button data-tab="sales"><i class="ri-shopping-bag-3-line"></i>Savdo</button>
+<button data-tab="stores"><i class="ri-store-2-line"></i>Doʻkonlar</button>
 <button data-tab="stock"><i class="ri-archive-stack-line"></i>Ombor</button>
 <button data-tab="products"><i class="ri-price-tag-3-line"></i>Mahsulotlar</button>
 <button data-tab="debts"><i class="ri-hand-coin-line"></i>Qarz</button>
@@ -231,6 +232,8 @@ input[type=checkbox]:checked{animation:cbpop .3s cubic-bezier(.34,1.56,.64,1)}
 @keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
 
+.ri-store-2-line{--ic:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIxLjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTQgOS41IDUuNiA0LjVoMTIuOEwyMCA5LjUiLz48cGF0aCBkPSJNNCA5LjVhMi43IDIuNyAwIDAgMCA1LjMzIDAgMi43IDIuNyAwIDAgMCA1LjM0IDAgMi43IDIuNyAwIDAgMCA1LjMzIDAiLz48cGF0aCBkPSJNNS41IDEyLjRWMjBoMTN2LTcuNiIvPjxwYXRoIGQ9Ik0xMCAyMHYtNC40aDRWMjAiLz48L2c+PC9zdmc+")}
+.ri-store-2-fill{--ic:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGcgZmlsbD0iYmxhY2siIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDkuNSA1LjYgNC41aDEyLjhMMjAgOS41YTIuNyAyLjcgMCAwIDEtNS4zMyAwIDIuNyAyLjcgMCAwIDEtNS4zNCAwQTIuNyAyLjcgMCAwIDEgNCA5LjV6Ii8+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9Im5vbmUiIGQ9Ik01LjUgMTEuNmgxM1YyMGgtMTN6TTEwIDIwaDR2LTQuNGgtNHoiLz48L2c+PC9zdmc+")}
 </style>
 <button class="fab" id="fab" aria-label="Yangi" tabindex="-1"><i class="ri-add-line" aria-hidden="true"></i><span></span></button>
 <div class="shw" id="shw"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
@@ -366,7 +369,7 @@ function home(){
 function sales(){
   const r=range(),ls=sel(r,'');
   let h=chips()+`<div class="seg" role="group" aria-label="Guruhlash"><button data-sm="day" aria-pressed="${ui.smode==='day'}">Kunlar</button><button data-sm="store" aria-pressed="${ui.smode==='store'}">Doʻkonlar</button></div>`;
-  const mb=canWrite?'<button class="sec2" data-a="stores"><i class="ri-pencil-line"></i>Doʻkonlar</button>':'';
+  const mb='';
   if(!ls.length)return h+card('',`<div class="empty">Bu davrda savdo yoʻq</div>`)+mb;
   if(ui.smode==='day'){
     const days=[...group(ls,l=>l.date)].sort((x,y)=>x[0]<y[0]?1:-1),months=group(days,([d])=>d.slice(0,7));
@@ -467,7 +470,7 @@ const paysOf=()=>(S.payments||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0));
 const payRow=p=>`<button class="row ch2" data-payid="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${dS(p.date)} ${parse(p.date).getFullYear()}</small></span><span class="r"><b class="num" style="color:var(--good,#1a9b5a)">+${money(+p.amount||0)}</b></span></button>`;
 function payHist(){const l=paysOf();if(!l.length)return'';const sum=l.reduce((s,p)=>s+(+p.amount||0),0);
   return card('Qabul qilingan toʻlovlar',l.slice(0,15).map(payRow).join('')+(l.length>15?`<div class="empty" style="padding:10px">Yana ${l.length-15} ta toʻlov</div>`:''),`<span class="num" style="color:var(--sub);font-size:13px">${money(sum)}</span>`)}
-const TT={home:'Umumiy',sales:'Savdo',products:'Mahsulotlar',stock:'Ombor',debts:'Qarz'};
+const TT={home:'Umumiy',sales:'Savdo',stores:'Doʻkonlar',products:'Mahsulotlar',stock:'Ombor',debts:'Qarz'};
 function render(keepScroll){
   const sc=$('#scr'),y=sc.scrollTop,top=ui.stack[ui.stack.length-1];
   let title=TT[ui.tab],sub='',html;
@@ -477,14 +480,15 @@ function render(keepScroll){
   else if(top&&top.k==='stores'){title='Doʻkonlar';sub='Nomi va joyini tahrirlash';html=storesScreen()}
   else if(ui.tab==='home'){html=home();sub=range().label}
   else if(ui.tab==='sales'){html=sales();sub=range().label}
+  else if(ui.tab==='stores'){html=storesScreen();sub='Nomi va joyini tahrirlash'}
   else if(ui.tab==='debts'){html=debtsTab();sub='Doʻkonlardan olinadigan qarz'}
   if(ui.tab==='products'&&!top){if(!$('#plist'))sc.innerHTML=products();prodList()}
   else if(ui.tab==='stock'&&!top){if(!$('#olist'))sc.innerHTML=stockTab();stockList()}
-  else{sc.innerHTML=html;if(ui.tab==='debts'&&!top)debtList();if(top&&top.k==='stores')storeList()}
+  else{sc.innerHTML=html;if(ui.tab==='debts'&&!top)debtList();if((top&&top.k==='stores')||(ui.tab==='stores'&&!top))storeList()}
   $('#ttl').textContent=title;$('#tsub').textContent=sub;
   try{if(TG){top?TG.BackButton.show():TG.BackButton.hide()}}catch(e){}
   syncFab();
-  $$('.tab button').forEach(b=>{const on=b.dataset.tab===ui.tab,i=b.querySelector('i');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(i)i.className=i.className.replace(on?/-line$/:/-fill$/,on?'-fill':'-line')});
+  $$('.tab button').forEach(b=>{const on=b.dataset.tab===ui.tab,i=b.querySelector('i');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(i)i.className=i.className.replace(on?/-line$/:/-fill$/,on?'-fill':'-line');if(on){const n=b.parentElement;n.scrollTo({left:b.offsetLeft-(n.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}});
   sc.scrollTop=keepScroll?y:0;syncSave();
   if(navDir){sc.classList.remove('nv-f','nv-b','nv-t','nv-s');void sc.offsetWidth;sc.classList.add('nv-'+navDir);clearTimeout(sc._nt);sc._nt=setTimeout(()=>sc.classList.remove('nv-f','nv-b','nv-t','nv-s'),700);navDir=''}
 }
