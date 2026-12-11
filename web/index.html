@@ -325,7 +325,7 @@ async function removeDoc(col,id,msg){const prev=S[col].find(x=>x.id===id);if(!pr
 
 /* ---------- app shell ---------- */
 let BK=null;
-const ui={tab:'home',stack:[],preset:'month',from:'',to:'',loc:'all',smode:'day',pq:'',oq:'',dq:'',dsort:'sum',bar:null,open:new Set(),shut:new Set(),edits:new Map(),sheet:null};
+const ui={tab:'home',stack:[],preset:'month',from:'',to:'',loc:'all',smode:'day',pq:'',oq:'',stq:'',dq:'',dsort:'sum',bar:null,open:new Set(),shut:new Set(),edits:new Map(),sheet:null};
 const TG=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData?window.Telegram.WebApp:null;
 if(TG){try{TG.ready();TG.expand();document.body.classList.add('tg')}catch(e){}}
 const haptic=k=>{try{const H=TG&&TG.HapticFeedback;if(!H)return;if(k==='l'||k==='m')H.impactOccurred(k==='l'?'light':'medium');else if(k==='ok'||k==='err'||k==='warn')H.notificationOccurred(k==='ok'?'success':k==='err'?'error':'warning');else H.selectionChanged()}catch(e){}};
@@ -366,17 +366,35 @@ function home(){
 function sales(){
   const r=range(),ls=sel(r,'');
   let h=chips()+`<div class="seg" role="group" aria-label="Guruhlash"><button data-sm="day" aria-pressed="${ui.smode==='day'}">Kunlar</button><button data-sm="store" aria-pressed="${ui.smode==='store'}">Doʻkonlar</button></div>`;
-  if(!ls.length)return h+card('',`<div class="empty">Bu davrda savdo yoʻq</div>`);
+  const mb=canWrite?'<button class="sec2" data-a="stores"><i class="ri-pencil-line"></i>Doʻkonlar</button>':'';
+  if(!ls.length)return h+card('',`<div class="empty">Bu davrda savdo yoʻq</div>`)+mb;
   if(ui.smode==='day'){
     const days=[...group(ls,l=>l.date)].sort((x,y)=>x[0]<y[0]?1:-1),months=group(days,([d])=>d.slice(0,7));
     for(const[mk,dd]of months){const t=dd.reduce((s,[,x])=>s+sumAmt(x),0);h+=`<div class="sec"><span>${MONL[+mk.slice(5)-1]} ${mk.slice(0,4)}</span><span class="num">${money(t)} soʻm</span></div>`+card('',dd.map(([d,x])=>{const locs=[...new Set(x.map(l=>l.loc))],o=new Set(x.map(l=>l.loc+'|'+l.store)).size;
       return`<button class="row go ch2" data-day="${esc(d)}"><span><b>${dL(d)}</b><small>${esc(locs.join(', '))} · ${plural(o,'buyurtma')}</small></span><span class="r num">${money(sumAmt(x))}</span></button>`}).join(''))}
-    return h;
+    return h+mb;
   }
   for(const[loc,ll]of[...group(ls,l=>l.loc)].sort(byLoc)){const st=[...group(ll,l=>l.store)].map(([s,x])=>({s,x,v:sumAmt(x)})).sort((p,q)=>q.v-p.v),k='g|'+loc;
     h+=`<section class="card"><details data-g="${esc(k)}"${ui.shut.has(k)?'':' open'}><summary class="row lgh"><span><b>${esc(loc)} · ${plural(st.length,'doʻkon')}</b></span><span class="r num">${money(sumAmt(ll))}</span></summary>${st.map(o=>{const n=new Set(o.x.map(l=>l.date)).size,last=o.x.reduce((m,l)=>l.date>m?l.date:m,'');
       return`<button class="row go ch2" data-store="${esc(o.s)}" data-loc="${esc(loc)}"><span><b>${esc(o.s)}</b><small>${plural(n,'buyurtma')} · oxirgisi ${dS(last)}</small></span><span class="r num">${money(o.v)}</span></button>`}).join('')}</details></section>`}
-  return h;
+  return h+mb;
+}
+/* ---------- Doʻkonlar ---------- */
+function allStores(){
+  const m=new Map(),get=(loc,name)=>{const k=loc+'|'+name;if(!m.has(k))m.set(k,{loc,name,orders:new Set(),rev:0,debt:0});return m.get(k)};
+  for(const l of LINES){if(l.store==='—')continue;const e=get(l.loc,l.store);e.orders.add(l.date);e.rev+=l.amt}
+  for(const d of S.debts||[]){const n=String(d.name||'').trim();if(!n)continue;const e=get(String(d.loc||'Boshqa'),n);e.debt+=(+d.pre||0)+(+d.post||0)}
+  return[...m.values()];
+}
+function storesScreen(){
+  return`<div class="search"><label><i class="ri-search-line"></i><input type="search" id="stsq" placeholder="Doʻkonni qidiring" value="${esc(ui.stq)}" aria-label="Doʻkonni qidirish"></label></div><div id="stlist"></div>`;
+}
+function storeList(){
+  const el=$('#stlist');if(!el)return;const q=ui.stq.trim().toLowerCase();
+  const all=allStores().filter(s=>!q||s.name.toLowerCase().includes(q)||s.loc.toLowerCase().includes(q));
+  const g=[...group(all,s=>s.loc)].sort(byLoc);
+  el.innerHTML=g.length?g.map(([loc,x])=>{x.sort((a,b)=>a.name.localeCompare(b.name));
+    return card(esc(loc),x.map(s=>`<button class="row ch2" data-esl="${esc(s.loc)}" data-esn="${esc(s.name)}"><span><b>${esc(s.name)}</b><small>${[s.orders.size?plural(s.orders.size,'buyurtma'):'',s.debt>0?'qarz '+money(s.debt):''].filter(Boolean).join(' · ')||'Maʼlumot yoʻq'}</small></span></button>`).join(''),`<span class="num" style="color:var(--sub);font-size:13px">${x.length} ta</span>`)}).join(''):card('',`<div class="empty">Doʻkon topilmadi</div>`);
 }
 const lineBtn=l=>{const c=costAt(l.pid,l.date);return`<button class="ln" data-line="${esc(l.sid)}" data-i="${l.i}"><span>${esc(l.name)}<small>${money(l.qty)}${l.bonus?` +${money(l.bonus)}`:''} × ${money(l.price)}${l.disc?` · −${l.disc}%`:''}${c===null?'':` · foyda ${money(l.amt-c*l.units)}`}</small></span><span class="num">${money(l.amt)}</span></button>`};
 function dayScreen(d){
@@ -391,7 +409,7 @@ function storeScreen(loc,st){
   const ls=LINES.filter(l=>l.loc===loc&&l.store===st);if(!ls.length)return card('',`<div class="empty">Savdo topilmadi</div>`);
   const a=tally(ls),days=[...group(ls,l=>l.date)].sort((x,y)=>x[0]<y[0]?1:-1);
   return card('',`<div class="hero"><p>${esc(loc)} · butun davr</p><div class="big num">${short(a.rev)}<span> soʻm</span></div><p>${plural(days.length,'buyurtma')} · ${money(a.units)} dona${a.cov?' · foyda '+short(a.prof):''}</p></div>`)+
-  card('Buyurtmalar',days.map(([d,sl])=>{const k='o|'+loc+'|'+st+'|'+d;return`<details data-k="${esc(k)}"${ui.open.has(k)?' open':''}><summary class="row"><span><b>${dL(d)}</b><small>${plural(sl.length,'mahsulot')}</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button></div></details>`}).join(''));
+  card('Buyurtmalar',days.map(([d,sl])=>{const k='o|'+loc+'|'+st+'|'+d;return`<details data-k="${esc(k)}"${ui.open.has(k)?' open':''}><summary class="row"><span><b>${dL(d)}</b><small>${plural(sl.length,'mahsulot')}</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button></div></details>`}).join(''))+(canWrite?`<button class="sec2" data-esl="${esc(loc)}" data-esn="${esc(st)}"><i class="ri-pencil-line"></i>Doʻkonni tahrirlash</button>`:'');
 }
 
 /* ---------- Mahsulotlar ---------- */
@@ -456,12 +474,13 @@ function render(keepScroll){
   if(top&&top.k==='day'){title=dL(top.d);sub='Kunlik savdo';html=dayScreen(top.d)}
   else if(top&&top.k==='import'){title='Fayllarni yuklash';sub=IMP.files.length?'Buyurtmalarni tekshiring':'Excel fayllar';html=importScreen()}
   else if(top&&top.k==='store'){title=top.st;sub=top.loc;html=storeScreen(top.loc,top.st)}
+  else if(top&&top.k==='stores'){title='Doʻkonlar';sub='Nomi va joyini tahrirlash';html=storesScreen()}
   else if(ui.tab==='home'){html=home();sub=range().label}
   else if(ui.tab==='sales'){html=sales();sub=range().label}
   else if(ui.tab==='debts'){html=debtsTab();sub='Doʻkonlardan olinadigan qarz'}
   if(ui.tab==='products'&&!top){if(!$('#plist'))sc.innerHTML=products();prodList()}
   else if(ui.tab==='stock'&&!top){if(!$('#olist'))sc.innerHTML=stockTab();stockList()}
-  else{sc.innerHTML=html;if(ui.tab==='debts'&&!top)debtList()}
+  else{sc.innerHTML=html;if(ui.tab==='debts'&&!top)debtList();if(top&&top.k==='stores')storeList()}
   $('#ttl').textContent=title;$('#tsub').textContent=sub;
   try{if(TG){top?TG.BackButton.show():TG.BackButton.hide()}}catch(e){}
   syncFab();
@@ -511,6 +530,35 @@ function debtSheet(id){
   openSheet({k:'debt',id},`<h2>${d?esc(d.name):'Yangi qarz'}</h2><p>${d?esc(d.loc||''):'Doʻkon qarzini qoʻshing'}</p>`,
   `<div class="fs">${d?fld('Doʻkon',`<span style="color:var(--sub)">${esc(d.name)}</span>`)+fld('Joyi',`<span style="color:var(--sub)">${esc(d.loc||'—')}</span>`):`<label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${l==='Boshqa'?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}`}${fld('Qarz, soʻm',numIn('pre',d?(+d.pre||0)+(+d.post||0):''))}</div>${d&&paysOf().some(p=>p.debt===d.id)?'<div class="sec">Toʻlovlar</div><div class="fs">'+paysOf().filter(p=>p.debt===d.id).map(payRow).join('')+'</div>':''}${d?'<div class="fs"><button type="button" class="row" data-a="deldebt"><b class="danger">Qarzni oʻchirish</b></button></div>':''}`,'Saqlash');
 }
+function storeSheet(loc,name){
+  const locs=[...new Set([...LOC_ORDER,...allStores().map(x=>x.loc)])];
+  openSheet({k:'store',loc,name},`<h2>${esc(name)}</h2><p>${esc(loc)}</p>`,
+  `<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" value="${esc(name)}" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${l===loc?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}</div><p style="padding:0 20px;color:var(--sub);font-size:13px;line-height:18px">Oʻzgarish shu doʻkonning barcha buyurtmalari, qarzi va toʻlovlariga taʼsir qiladi.</p>`,'Saqlash');
+}
+async function renameStore(oldLoc,oldName,newLoc,newName){
+  const prev=new Map(),put=async(path,data)=>{if(!prev.has(path)){const[c,id]=path.split('/');const cur=c==='shipments'?S.ships.get(id):(S[c]||[]).find(x=>x.id===id);prev.set(path,cur?clone((({id:_,...r})=>r)(cur)):null)}await save(path,data)};
+  const mv=new Map();
+  for(const[sid,s]of S.ships){if(String(s.location||'Boshqa')!==oldLoc)continue;const ls=Array.isArray(s.lines)?s.lines:[];const hit=ls.filter(l=>(String(l.store??'').trim()||'—')===oldName);if(!hit.length)continue;mv.set(sid,{s,hit,rest:ls.filter(l=>!hit.includes(l))})}
+  const targets=new Map();
+  for(const[sid,{s,hit,rest}]of mv){
+    const moved=hit.map(l=>({...clone(l),store:newName}));
+    if(newLoc===oldLoc){await put('shipments/'+sid,{date:s.date,location:s.location,source:s.source||'manual',lines:[...rest,...moved]});continue}
+    await put('shipments/'+sid,rest.length?{date:s.date,location:s.location,source:s.source||'manual',lines:rest}:null);
+    const tid=s.date+'_'+slug(newLoc),g=targets.get(tid)||{date:s.date,add:[],src:s.source};g.add.push(...moved);targets.set(tid,g);
+  }
+  for(const[tid,g]of targets){const ex=S.ships.get(tid);await put('shipments/'+tid,{date:g.date,location:newLoc,source:ex?ex.source||g.src||'manual':g.src||'manual',lines:[...(ex?clone(ex.lines||[]):[]),...g.add]})}
+  const ds=(S.debts||[]).filter(d=>String(d.name||'').trim()===oldName&&String(d.loc||'Boshqa')===oldLoc);
+  let keep=(S.debts||[]).find(d=>!ds.includes(d)&&String(d.name||'').trim()===newName&&String(d.loc||'Boshqa')===newLoc);
+  for(const d of ds){
+    const tot=(+d.pre||0)+(+d.post||0),{id:_,...r}=d;
+    if(keep){const kt=(+keep.pre||0)+(+keep.post||0)+tot,{id:__,...kr}=keep;await put('debts/'+keep.id,{...kr,pre:kt,post:0,at:Date.now()});keep={...keep,pre:kt,post:0};
+      for(const p of(S.payments||[]).filter(p=>p.debt===d.id)){const{id:___,...pr}=p;await put('payments/'+p.id,{...pr,debt:keep.id,name:newName})}
+      await put('debts/'+d.id,null)}
+    else{await put('debts/'+d.id,{...r,name:newName,loc:newLoc});keep=d;
+      for(const p of(S.payments||[]).filter(p=>p.debt===d.id)){const{id:___,...pr}=p;await put('payments/'+p.id,{...pr,name:newName})}}
+  }
+  return prev;
+}
 function paySheet(){
   openSheet({k:'pay'},'<h2>Toʻlov qabul qilish</h2><p>Doʻkonni tanlang va olingan summani kiriting</p>',
   `<div class="fs" style="position:relative"><label class="f wide" style="position:relative"><input id="dq" autocomplete="off" placeholder="Doʻkonni tanlang yoki qidiring" style="text-align:left;padding-right:34px"><i class="ri-arrow-down-s-line" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:20px;pointer-events:none"></i></label><input type="hidden" name="did"><div id="dres" hidden style="max-height:240px;overflow:auto;border-top:1px solid var(--line)"></div></div><div id="dsel"></div><div class="fs">${fld('Olingan summa, soʻm',numIn('amt','','0'))}</div>`,'Saqlash');
@@ -559,6 +607,12 @@ async function submitSheet(){
     const cur=(+x.pre||0)+(+x.post||0),paid=Math.min(amt,cur),{id:_,...old}=x;
     const yid=nid('y');closeSheet();await save('payments/'+yid,{debt:x.id,name:x.name,amount:paid,date:TODAY,at:Date.now()});await save('debts/'+x.id,{...old,pre:cur-paid,post:0,as_of:TODAY,at:Date.now()});
     toast(`${x.name}: ${money(paid)} soʻm olindi, qoldi ${money(cur-paid)}`,()=>Promise.all([save('debts/'+x.id,clone(old)),save('payments/'+yid,null)]).catch(fail));
+  }else if(k.k==='store'){
+    const name=String(v.name||'').trim().replace(/\s+/g,' '),loc=String(v.loc||k.loc);if(!name){toast('Doʻkon nomini yozing');return}
+    if(name===k.name&&loc===k.loc){closeSheet();return}
+    closeSheet();try{const prev=await renameStore(k.loc,k.name,loc,name);
+      const top=ui.stack[ui.stack.length-1];if(top&&top.k==='store'){top.st=name;top.loc=loc}
+      render(true);toast('Doʻkon yangilandi',async()=>{try{for(const[p,d]of prev)await save(p,d);toast('Bekor qilindi')}catch(e){fail(e)}})}catch(e){fail(e)}
   }else if(k.k==='debt'){
     const old=k.id?(S.debts||[]).find(x=>x.id===k.id):null,name=old?old.name:String(v.name||'').trim();if(!name){toast('Doʻkon nomini yozing');return}
     const d={name,loc:old?old.loc:String(v.loc||'Boshqa'),pre:Math.max(0,+v.pre||0),post:0,note:'',as_of:TODAY,at:Date.now()};
@@ -614,6 +668,7 @@ document.addEventListener('click',async e=>{
   if(d.store!==undefined){if(ui.tab==='home'&&!ui.stack.length){}push({k:'store',loc:d.loc,st:d.store});return}
   if(d.prod){prodSheet(d.prod);return}
   if(d.debt){if(canWrite)debtSheet(d.debt);return}
+  if(d.esn!==undefined){if(canWrite)storeSheet(d.esl,d.esn);return}
   if(d.payid){const p=(S.payments||[]).find(z=>z.id===d.payid);if(p&&canWrite)openSheet({k:'payinfo',id:p.id},`<h2>${esc(p.name)}</h2><p>${dS(p.date)} ${parse(p.date).getFullYear()}</p>`,`<div class="fs"><div class="row" style="cursor:default"><span><b>Olingan summa</b></span><span class="r"><b class="num">${money(+p.amount||0)} soʻm</b></span></div></div><div class="fs"><button type="button" class="row" data-a="delpay"><b class="danger">Toʻlovni bekor qilish</b><small>Summa qarzga qaytariladi</small></button></div>`);return}
   if(d.line){if(canWrite)lineSheet(d.line,+d.i);return}
   if(d.addto){const[a,b,...c]=d.addto.split('|');addSheet(a,b,c.join('|'));return}
@@ -625,6 +680,7 @@ document.addEventListener('click',async e=>{
   else if(a==='import')openImport();
   else if(a==='impsave')importSave();
   else if(a==='newdebt')debtSheet();
+  else if(a==='stores')push({k:'stores'});
   else if(a==='delpay'&&k){const p=(S.payments||[]).find(z=>z.id===k.id);closeSheet();if(!p)return;const x=(S.debts||[]).find(z=>z.id===p.debt);
     try{if(x){const{id:_,...o}=x;await save('debts/'+x.id,{...o,pre:(+x.pre||0)+(+x.post||0)+(+p.amount||0),post:0,as_of:TODAY,at:Date.now()})}
       else await save('debts/'+p.debt,{name:p.name,loc:'Boshqa',pre:+p.amount||0,post:0,note:'',as_of:TODAY,at:Date.now()});
@@ -647,6 +703,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset&&t.dataset.n){const pos=t.selectionStart??t.value.length,dg=t.value.slice(0,pos).replace(/[^\d,.]/g,'').length;let v=t.value;if(t.dataset.n==='1')v=v.replace(/[^\d]/g,'');const f=fmtN(v);if(f!==t.value){t.value=f;let c=0,i=0;while(i<f.length&&c<dg){if(/[\d,]/.test(f[i]))c++;i++}try{t.setSelectionRange(i,i)}catch(x){}}}
   if(t.id==='dq'){dFind(t.value)}
   else if(t.id==='dsq'){ui.dq=t.value;debtList()}
+  else if(t.id==='stsq'){ui.stq=t.value;storeList()}
   else if(t.id==='pq'){ui.pq=t.value;prodList()}
   else if(t.id==='oq'){ui.oq=t.value;stockList()}
   else if(t.dataset.sp){const p=t.dataset.sp,cur=stockOf(p),raw=t.value.replace(/\D/g,'');{const f=fmtN(raw);if(f!==t.value)t.value=f}if(raw===''||+raw===cur)ui.edits.delete(p);else ui.edits.set(p,raw);t.classList.toggle('ch',ui.edits.has(p));syncSave()}
