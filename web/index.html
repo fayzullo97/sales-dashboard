@@ -124,7 +124,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 <button data-tab="home"><i class="ri-home-5-line"></i>Umumiy</button>
 <button data-tab="sales"><i class="ri-shopping-bag-3-line"></i>Savdo</button>
 <button data-tab="debts"><i class="ri-hand-coin-line"></i>Qarz</button>
-<button data-a="more" id="more" aria-haspopup="menu" aria-label="Barcha boʻlimlar"><i class="ri-expand-up-down-line"></i><span>Boshqa</span></button>
+<button data-a="more" id="more" aria-haspopup="menu" aria-label="Barcha boʻlimlar"><i class="ri-expand-up-down-line"></i><span>Barchasi</span></button>
 </nav>
 <button class="plus" id="plus" data-a="plus" aria-haspopup="menu" aria-label="Qoʻshish"><i class="ri-add-line"></i></button>
 <div class="popw" id="popw"><button class="popbg" data-a="popx" tabindex="-1" aria-hidden="true"></button>
@@ -518,7 +518,7 @@ function render(keepScroll){
   syncFab();
   {const main=['home','sales','debts'];$$('.tab button[data-tab]').forEach(b=>{const on=b.dataset.tab===ui.tab,i=b.querySelector('i');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(i)i.className=i.className.replace(on?/-line$/:/-fill$/,on?'-fill':'-line')});
   $$('#popt button').forEach(b=>{if(b.dataset.tab===ui.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  const mo=$('#more'),oth=!main.includes(ui.tab);if(mo){if(oth)mo.setAttribute('aria-current','page');else mo.removeAttribute('aria-current');mo.querySelector('span').textContent=oth?TT[ui.tab]:'Boshqa'}}
+  const mo=$('#more'),oth=!main.includes(ui.tab);if(mo){if(oth)mo.setAttribute('aria-current','page');else mo.removeAttribute('aria-current');}}
   sc.scrollTop=keepScroll?y:0;syncSave();
   if(navDir){sc.classList.remove('nv-f','nv-b','nv-t','nv-s');void sc.offsetWidth;sc.classList.add('nv-'+navDir);clearTimeout(sc._nt);sc._nt=setTimeout(()=>sc.classList.remove('nv-f','nv-b','nv-t','nv-s'),700);navDir=''}
 }
