@@ -86,8 +86,8 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 .ib:active{background:var(--weak)}
 #scr{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--top) + 8px) 16px calc(var(--navh) + 24px);scroll-padding-top:calc(var(--top) + 8px)}
 /* floating Liquid Glass tab bar */
-.tab{position:absolute;left:16px;right:16px;bottom:max(8px,env(safe-area-inset-bottom));z-index:4;height:66px;display:flex;gap:0;padding:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;border-radius:var(--radius-capsule);background:var(--glass-medium);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--shadow-glass-medium)}
-.tab::-webkit-scrollbar{display:none}.tab button{flex:0 0 calc((100% - 0px)/5.4);scroll-snap-align:center;border:0;background:none;border-radius:var(--radius-capsule);display:grid;justify-items:center;align-content:center;gap:1px;padding:0;color:var(--ink);font-size:11px;line-height:13px;letter-spacing:.06px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;white-space:nowrap;overflow:hidden}
+.tab{position:absolute;left:16px;right:16px;bottom:max(8px,env(safe-area-inset-bottom));z-index:4;height:66px;gap:0;padding:4px;border-radius:var(--radius-capsule);background:var(--glass-medium);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--shadow-glass-medium)}
+.tab button{border:0;background:none;border-radius:var(--radius-capsule);display:grid;justify-items:center;align-content:center;gap:1px;padding:0;color:var(--ink);font-size:11px;line-height:13px;letter-spacing:.06px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;white-space:nowrap;overflow:hidden}
 .tab i{font-size:25px;margin:2px 0 1px}.tab button[aria-current]{color:var(--pri);background:var(--fill-tertiary)}
 </style>
 <div class="app" id="app">
@@ -123,11 +123,25 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 <nav class="tab" aria-label="Boʻlimlar">
 <button data-tab="home"><i class="ri-home-5-line"></i>Umumiy</button>
 <button data-tab="sales"><i class="ri-shopping-bag-3-line"></i>Savdo</button>
-<button data-tab="stores"><i class="ri-store-2-line"></i>Doʻkonlar</button>
-<button data-tab="stock"><i class="ri-archive-stack-line"></i>Ombor</button>
-<button data-tab="products"><i class="ri-price-tag-3-line"></i>Mahsulotlar</button>
 <button data-tab="debts"><i class="ri-hand-coin-line"></i>Qarz</button>
+<button data-a="more" id="more" aria-haspopup="menu" aria-label="Barcha boʻlimlar"><i class="ri-expand-up-down-line"></i><span>Boshqa</span></button>
 </nav>
+<button class="plus" id="plus" data-a="plus" aria-haspopup="menu" aria-label="Qoʻshish"><i class="ri-add-line"></i></button>
+<div class="popw" id="popw"><button class="popbg" data-a="popx" tabindex="-1" aria-hidden="true"></button>
+<div class="pop left" id="popt" role="menu">
+<button data-tab="home" role="menuitem"><i class="ri-home-5-line"></i>Umumiy</button>
+<button data-tab="sales" role="menuitem"><i class="ri-shopping-bag-3-line"></i>Savdo</button>
+<button data-tab="stores" role="menuitem"><i class="ri-store-2-line"></i>Doʻkonlar</button>
+<button data-tab="stock" role="menuitem"><i class="ri-archive-stack-line"></i>Ombor</button>
+<button data-tab="products" role="menuitem"><i class="ri-price-tag-3-line"></i>Mahsulotlar</button>
+<button data-tab="debts" role="menuitem"><i class="ri-hand-coin-line"></i>Qarz</button>
+</div>
+<div class="pop right" id="popp" role="menu">
+<button data-act="order" role="menuitem"><i class="ri-upload-2-line"></i>Buyurtma qoʻshish</button>
+<button data-act="prod" role="menuitem"><i class="ri-price-tag-3-line"></i>Mahsulot qoʻshish</button>
+<button data-act="pay" role="menuitem"><i class="ri-hand-coin-line"></i>Toʻlov qoʻshish</button>
+<button data-act="store" role="menuitem"><i class="ri-store-2-line"></i>Doʻkon qoʻshish</button>
+</div></div>
 <style>
 .ls{list-style:none;margin:0;padding:0}
 /* inset grouped rows: 52px, separator inset to the text */
@@ -234,8 +248,22 @@ input[type=checkbox]:checked{animation:cbpop .3s cubic-bezier(.34,1.56,.64,1)}
 
 .ri-store-2-line{--ic:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIxLjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTQgOS41IDUuNiA0LjVoMTIuOEwyMCA5LjUiLz48cGF0aCBkPSJNNCA5LjVhMi43IDIuNyAwIDAgMCA1LjMzIDAgMi43IDIuNyAwIDAgMCA1LjM0IDAgMi43IDIuNyAwIDAgMCA1LjMzIDAiLz48cGF0aCBkPSJNNS41IDEyLjRWMjBoMTN2LTcuNiIvPjxwYXRoIGQ9Ik0xMCAyMHYtNC40aDRWMjAiLz48L2c+PC9zdmc+")}
 .ri-store-2-fill{--ic:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGcgZmlsbD0iYmxhY2siIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDkuNSA1LjYgNC41aDEyLjhMMjAgOS41YTIuNyAyLjcgMCAwIDEtNS4zMyAwIDIuNyAyLjcgMCAwIDEtNS4zNCAwQTIuNyAyLjcgMCAwIDEgNCA5LjV6Ii8+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9Im5vbmUiIGQ9Ik01LjUgMTEuNmgxM1YyMGgtMTN6TTEwIDIwaDR2LTQuNGgtNHoiLz48L2c+PC9zdmc+")}
+
+.ri-expand-up-down-line{--ic:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik03LjggOS40IDEyIDUuMmw0LjIgNC4yIi8+PHBhdGggZD0iTTcuOCAxNC42IDEyIDE4LjhsNC4yLTQuMiIvPjwvZz48L3N2Zz4=")}
+.tab{right:calc(16px + 66px + 10px);display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
+.tab button.more-on,.tab #more[aria-current]{color:var(--pri);background:var(--fill-tertiary)}
+.tab #more span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.plus{position:absolute;right:16px;bottom:max(8px,env(safe-area-inset-bottom));z-index:4;width:66px;height:66px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--glass-medium);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--shadow-glass-medium);color:var(--ink);cursor:pointer;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+.plus i{font-size:30px;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}.plus:active{transform:scale(.92)}.plus.gone{opacity:0;pointer-events:none;transform:scale(.8)}.plus.open i{transform:rotate(45deg)}
+.popw{position:absolute;inset:0;z-index:8;pointer-events:none}.popw.on{pointer-events:auto}
+.popbg{position:absolute;inset:0;border:0;background:transparent;padding:0}
+.pop{position:absolute;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px + 10px);min-width:228px;padding:6px;border-radius:26px;background:var(--glass-medium);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--shadow-glass-medium),0 0 0 .5px var(--separator,#0000001f);opacity:0;transform:translateY(10px) scale(.92);pointer-events:none;transition:opacity .18s,transform .32s cubic-bezier(.34,1.3,.64,1)}
+.pop.left{left:16px;transform-origin:bottom left}.pop.right{right:16px;transform-origin:bottom right}
+.pop.on{opacity:1;transform:none;pointer-events:auto}
+.pop button{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 14px;border:0;border-radius:20px;background:none;color:var(--ink);font-size:17px;letter-spacing:-.43px;text-align:left;cursor:pointer;white-space:nowrap}
+.pop button i{font-size:22px;flex:none}.pop button:active{background:var(--fill-tertiary)}.pop button[aria-current]{background:var(--fill-tertiary);font-weight:600}
+.pop.right button+button{box-shadow:none}
 </style>
-<button class="fab" id="fab" aria-label="Yangi" tabindex="-1"><i class="ri-add-line" aria-hidden="true"></i><span></span></button>
 <div class="shw" id="shw"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"><span id="toastt"></span><button id="toastu" hidden>Qaytarish</button></div>
 </div>
@@ -328,7 +356,7 @@ async function removeDoc(col,id,msg){const prev=S[col].find(x=>x.id===id);if(!pr
 
 /* ---------- app shell ---------- */
 let BK=null;
-const ui={tab:'home',stack:[],preset:'month',from:'',to:'',loc:'all',smode:'day',pq:'',oq:'',stq:'',dq:'',dsort:'sum',bar:null,open:new Set(),shut:new Set(),edits:new Map(),sheet:null};
+const ui={tab:'home',stack:[],preset:'month',from:'',to:'',loc:'all',smode:'day',pq:'',pop:'',oq:'',stq:'',dq:'',dsort:'sum',bar:null,open:new Set(),shut:new Set(),edits:new Map(),sheet:null};
 const TG=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData?window.Telegram.WebApp:null;
 if(TG){try{TG.ready();TG.expand();document.body.classList.add('tg')}catch(e){}}
 const haptic=k=>{try{const H=TG&&TG.HapticFeedback;if(!H)return;if(k==='l'||k==='m')H.impactOccurred(k==='l'?'light':'medium');else if(k==='ok'||k==='err'||k==='warn')H.notificationOccurred(k==='ok'?'success':k==='err'?'error':'warning');else H.selectionChanged()}catch(e){}};
@@ -488,16 +516,20 @@ function render(keepScroll){
   $('#ttl').textContent=title;$('#tsub').textContent=sub;
   try{if(TG){top?TG.BackButton.show():TG.BackButton.hide()}}catch(e){}
   syncFab();
-  $$('.tab button').forEach(b=>{const on=b.dataset.tab===ui.tab,i=b.querySelector('i');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(i)i.className=i.className.replace(on?/-line$/:/-fill$/,on?'-fill':'-line');if(on){const n=b.parentElement;n.scrollTo({left:b.offsetLeft-(n.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}});
+  {const main=['home','sales','debts'];$$('.tab button[data-tab]').forEach(b=>{const on=b.dataset.tab===ui.tab,i=b.querySelector('i');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(i)i.className=i.className.replace(on?/-line$/:/-fill$/,on?'-fill':'-line')});
+  $$('#popt button').forEach(b=>{if(b.dataset.tab===ui.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  const mo=$('#more'),oth=!main.includes(ui.tab);if(mo){if(oth)mo.setAttribute('aria-current','page');else mo.removeAttribute('aria-current');mo.querySelector('span').textContent=oth?TT[ui.tab]:'Boshqa'}}
   sc.scrollTop=keepScroll?y:0;syncSave();
   if(navDir){sc.classList.remove('nv-f','nv-b','nv-t','nv-s');void sc.offsetWidth;sc.classList.add('nv-'+navDir);clearTimeout(sc._nt);sc._nt=setTimeout(()=>sc.classList.remove('nv-f','nv-b','nv-t','nv-s'),700);navDir=''}
 }
-function syncFab(){const f=$('#fab'),on=ui.tab==='sales'?(!ui.stack.length&&canWrite&&!ui.sheet):ui.tab==='debts'?(!ui.stack.length&&canWrite&&!ui.sheet):ui.tab==='products'&&!ui.stack.length&&canWrite&&!ui.sheet&&(()=>{const sc=$('#scr');return sc.scrollTop>24||sc.scrollHeight<=sc.clientHeight+24||!$$('#plist .row[data-prod]').length})();f.classList.toggle('on',on);{const ic=ui.tab==='sales'?'ri-upload-2-line':'ri-add-line',lb=ui.tab==='sales'?'Buyurtma yuklash':ui.tab==='debts'?'Toʻlov':'Mahsulot',e=f.firstElementChild,sp=f.lastElementChild;if(e&&!e.classList.contains(ic))e.className=ic;if(sp&&sp!==e&&sp.textContent!==lb){sp.textContent=lb;f.setAttribute('aria-label',ui.tab==='debts'?'Toʻlov qabul qilish':lb)}}f.tabIndex=on?0:-1;$('#app').style.setProperty('--navh',$('.tab').offsetHeight+'px')}
+function syncFab(){const pl=$('#plus');if(pl)pl.classList.toggle('gone',!canWrite||!!ui.stack.length||!!ui.sheet);$('#app').style.setProperty('--navh',$('.tab').offsetHeight+'px')}
+function syncPop(){const k=ui.pop;$('#popw').classList.toggle('on',!!k);$('#popt').classList.toggle('on',k==='t');$('#popp').classList.toggle('on',k==='p');$('#plus').classList.toggle('open',k==='p')}
+function pop(k){ui.pop=ui.pop===k?'':k;haptic();syncPop()}
 $('#scr').addEventListener('scroll',()=>syncFab(),{passive:true});addEventListener('resize',syncFab);
 let rq=0;const schedule=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;rebuild();render(true);fillSheet()})};
-function go(tab){if(ui.tab===tab&&!ui.stack.length){$('#scr').scrollTo({top:0,behavior:'smooth'});return}ui.tab=tab;ui.stack=[];$('#scr').innerHTML='';haptic();anim('t');render()}
+function go(tab){if(ui.pop){ui.pop='';syncPop()}if(ui.tab===tab&&!ui.stack.length){$('#scr').scrollTo({top:0,behavior:'smooth'});return}ui.tab=tab;ui.stack=[];$('#scr').innerHTML='';haptic();anim('t');render()}
 function push(s){ui.stack.push(s);anim('f');render()}
-function back(){if(ui.sheet){closeSheet();return}if(ui.stack.length){ui.stack.pop();anim('b');render()}}
+function back(){if(ui.pop){pop('');return}if(ui.sheet){closeSheet();return}if(ui.stack.length){ui.stack.pop();anim('b');render()}}
 
 
 /* ---------- bottom sheets ---------- */
@@ -535,9 +567,10 @@ function debtSheet(id){
   `<div class="fs">${d?fld('Doʻkon',`<span style="color:var(--sub)">${esc(d.name)}</span>`)+fld('Joyi',`<span style="color:var(--sub)">${esc(d.loc||'—')}</span>`):`<label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${l==='Boshqa'?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}`}${fld('Qarz, soʻm',numIn('pre',d?(+d.pre||0)+(+d.post||0):''))}</div>${d&&paysOf().some(p=>p.debt===d.id)?'<div class="sec">Toʻlovlar</div><div class="fs">'+paysOf().filter(p=>p.debt===d.id).map(payRow).join('')+'</div>':''}${d?'<div class="fs"><button type="button" class="row" data-a="deldebt"><b class="danger">Qarzni oʻchirish</b></button></div>':''}`,'Saqlash');
 }
 function storeSheet(loc,name){
-  const locs=[...new Set([...LOC_ORDER,...allStores().map(x=>x.loc)])];
-  openSheet({k:'store',loc,name},`<h2>${esc(name)}</h2><p>${esc(loc)}</p>`,
-  `<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" value="${esc(name)}" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${l===loc?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}</div><p style="padding:0 20px;color:var(--sub);font-size:13px;line-height:18px">Oʻzgarish shu doʻkonning barcha buyurtmalari, qarzi va toʻlovlariga taʼsir qiladi.</p>`,'Saqlash');
+  const add=name===undefined,locs=[...new Set([...LOC_ORDER,...allStores().map(x=>x.loc)])];
+  if(add){loc=LOC_ORDER[0];name=''}
+  openSheet({k:'store',loc,name,add},add?'<h2>Yangi doʻkon</h2><p>Nomi va joyini kiriting</p>':`<h2>${esc(name)}</h2><p>${esc(loc)}</p>`,
+  `<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Doʻkon nomi" value="${esc(name)}" style="text-align:left"></label>${fld('Joyi',`<select name="loc">${locs.map(l=>`<option${l===loc?' selected':''}>${esc(l)}</option>`).join('')}</select>`)}</div>${add?'':'<p style="padding:0 20px;color:var(--sub);font-size:13px;line-height:18px">Oʻzgarish shu doʻkonning barcha buyurtmalari, qarzi va toʻlovlariga taʼsir qiladi.</p>'}`,'Saqlash');
 }
 async function renameStore(oldLoc,oldName,newLoc,newName){
   const prev=new Map(),put=async(path,data)=>{if(!prev.has(path)){const[c,id]=path.split('/');const cur=c==='shipments'?S.ships.get(id):(S[c]||[]).find(x=>x.id===id);prev.set(path,cur?clone((({id:_,...r})=>r)(cur)):null)}await save(path,data)};
@@ -613,6 +646,8 @@ async function submitSheet(){
     toast(`${x.name}: ${money(paid)} soʻm olindi, qoldi ${money(cur-paid)}`,()=>Promise.all([save('debts/'+x.id,clone(old)),save('payments/'+yid,null)]).catch(fail));
   }else if(k.k==='store'){
     const name=String(v.name||'').trim().replace(/\s+/g,' '),loc=String(v.loc||k.loc);if(!name){toast('Doʻkon nomini yozing');return}
+    if(k.add){if(allStores().some(x=>x.loc===loc&&x.name.toLowerCase()===name.toLowerCase())){toast('Bunday doʻkon allaqachon bor');return}
+      closeSheet();const id=nid('d');try{await save('debts/'+id,{name,loc,pre:0,post:0,note:'',as_of:TODAY,at:Date.now()});toast('Doʻkon qoʻshildi',()=>save('debts/'+id,null).catch(fail))}catch(e){fail(e)}return}
     if(name===k.name&&loc===k.loc){closeSheet();return}
     closeSheet();try{const prev=await renameStore(k.loc,k.name,loc,name);
       const top=ui.stack[ui.stack.length-1];if(top&&top.k==='store'){top.st=name;top.loc=loc}
@@ -662,6 +697,8 @@ document.addEventListener('pointerup',endDrag);document.addEventListener('pointe
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-tab],a');if(!t)return;const d=t.dataset;
+  if(d.a==='plus'){pop('p');return}if(d.a==='more'){pop('t');return}if(d.a==='popx'){pop('');return}
+  if(d.act){ui.pop='';syncPop();haptic('m');if(d.act==='order')openImport();else if(d.act==='prod')newProdSheet();else if(d.act==='pay')paySheet();else if(d.act==='store')storeSheet();return}
   if(t.closest('#shw')&&!t.closest('#sheet'))return;
   if(d.tab){go(d.tab);return}
   if(d.pre){if(ui.preset===d.pre)return;ui.preset=d.pre;ui.bar=null;haptic();anim('s');render(true);return}
@@ -676,7 +713,6 @@ document.addEventListener('click',async e=>{
   if(d.payid){const p=(S.payments||[]).find(z=>z.id===d.payid);if(p&&canWrite)openSheet({k:'payinfo',id:p.id},`<h2>${esc(p.name)}</h2><p>${dS(p.date)} ${parse(p.date).getFullYear()}</p>`,`<div class="fs"><div class="row" style="cursor:default"><span><b>Olingan summa</b></span><span class="r"><b class="num">${money(+p.amount||0)} soʻm</b></span></div></div><div class="fs"><button type="button" class="row" data-a="delpay"><b class="danger">Toʻlovni bekor qilish</b><small>Summa qarzga qaytariladi</small></button></div>`);return}
   if(d.line){if(canWrite)lineSheet(d.line,+d.i);return}
   if(d.addto){const[a,b,...c]=d.addto.split('|');addSheet(a,b,c.join('|'));return}
-  if(t.id==='fab'){haptic('m');if(ui.tab==='sales')openImport();else if(ui.tab==='debts')paySheet();else newProdSheet();return}
   if(d.pick){const x=(S.debts||[]).find(z=>z.id===d.pick);if(x){$('#sf [name=did]').value=x.id;$('#dq').value=x.name;$('#dres').hidden=true;$('#dsel').innerHTML=`<div class="fs"><div class="row" style="cursor:default"><span><b>${esc(x.name)}</b><small>${esc(x.loc)}</small></span><span class="r"><b class="num">${money((+x.pre||0)+(+x.post||0))}</b><small>qarz</small></span></div></div>`;const a=$('#sf [name=amt]');if(a)a.focus()}return}
   const a=d.a,k=ui.sheet;
   if(a==='close')closeSheet();
