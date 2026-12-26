@@ -311,7 +311,7 @@ const locRank=l=>{const i=LOC_ORDER.indexOf(l);return i<0?99:i};
 const KIND={in:'Keldi',count:'Sanaldi',out:'Hisobdan chiqarildi'};
 const SO=" soʻm";
 
-const S={products:new Map(),costs:[],stock:[],debts:[],payments:[],ships:new Map(),loaded:new Set()};
+const S={drafts:[],products:new Map(),costs:[],stock:[],debts:[],payments:[],ships:new Map(),loaded:new Set()};
 let LINES=[],COST=new Map(),STK=new Map(),db=null,dl=null,canWrite=true,dlgKind=null;
 
 /* ---------- derived data ---------- */
@@ -475,7 +475,7 @@ function prodRows(){
 function products(){return`<div class="search"><label><i class="ri-search-line"></i><input type="search" id="pq" placeholder="Mahsulotni qidiring" value="${esc(ui.pq)}" aria-label="Mahsulotni qidirish"></label></div><div id="plist"></div>`}
 function prodList(){
   const q=ui.pq.trim().toLowerCase(),rows=prodRows().filter(p=>!q||p.name.toLowerCase().includes(q));
-  const nc=q?0:rows.filter(p=>p.cost===null&&!p.archived).length;setTimeout(syncFab,0);$('#plist').innerHTML=(nc?`<div style="padding:0 16px 10px"><span class="badge w">${nc} ta mahsulotda tannarx yoʻq</span></div>`:'')+card('',rows.length?rows.map(p=>`<button class="row go ch2" data-prod="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${[p.cost===null?'':'Tannarx '+money(p.cost),p.sell?'sotuv '+money(p.sell):''].filter(Boolean).join(' · ')||'Narx kiritilmagan'}</small></span><span class="r">${p.archived?'<span class="badge">Arxivda</span>':p.stock!==null?`<span class="badge${p.stock<=p.min?' dn':''}">${money(p.stock)} dona</span>`:''}${p.margin!==null?`<small>${pct(p.margin)}</small>`:''}</span></button>`).join(''):`<div class="empty">${S.products.size?'Mos mahsulot topilmadi':'Mahsulotlar yuklanmoqda…'}</div>`);
+  const nc=q?0:rows.filter(p=>p.cost===null&&!p.archived).length,dg=q?[]:S.drafts.filter(d=>dItems(d).length);setTimeout(syncFab,0);$('#plist').innerHTML=(dg.length?card('Roʻyxatda yoʻq mahsulotlar',dg.map(d=>`<button class="row go ch2" data-draft="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${plural(dItems(d).length,'qator')} · qoralamada</small></span><span class="r"><span class="badge w">${money(dAmt(d))}</span></span></button>`).join('')):'')+(nc?`<div style="padding:0 16px 10px"><span class="badge w">${nc} ta mahsulotda tannarx yoʻq</span></div>`:'')+card('',rows.length?rows.map(p=>`<button class="row go ch2" data-prod="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${[p.cost===null?'':'Tannarx '+money(p.cost),p.sell?'sotuv '+money(p.sell):''].filter(Boolean).join(' · ')||'Narx kiritilmagan'}</small></span><span class="r">${p.archived?'<span class="badge">Arxivda</span>':p.stock!==null?`<span class="badge${p.stock<=p.min?' dn':''}">${money(p.stock)} dona</span>`:''}${p.margin!==null?`<small>${pct(p.margin)}</small>`:''}</span></button>`).join(''):`<div class="empty">${S.products.size?'Mos mahsulot topilmadi':'Mahsulotlar yuklanmoqda…'}</div>`);
 }
 
 /* ---------- Ombor ---------- */
@@ -644,7 +644,7 @@ function dFind(q){
   r.innerHTML=l.length?l.map(d=>`<button type="button" class="row" data-pick="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(d.loc)}</small></span><span class="r"><b class="num">${money((+d.pre||0)+(+d.post||0))}</b></span></button>`).join(''):'<div class="empty" style="padding:14px">Topilmadi</div>';
   r.hidden=false;
 }
-function newProdSheet(){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
+function newProdSheet(nm){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" value="${esc(nm||'')}" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
 function lineSheet(sid,i){
   const s=S.ships.get(sid),l=s&&s.lines&&s.lines[i];if(!l)return;const name=(S.products.get(l.pid)||{}).name||l.name||'Mahsulot';
   openSheet({k:'line',sid,i},`<h2>${esc(name)}</h2><p>${esc(l.store)} · ${esc(s.location)} · ${dS(s.date)}</p>`,`<div class="fs">${fld('Narxi, soʻm',numIn('price',+l.price||0))}${fld('Soni, dona',numIn('qty',+l.qty||0,'',1))}${fld('Bonus (11+1), dona',numIn('bonus',+l.bonus||0,'',1))}${fld('Chegirma, %',numIn('disc',+l.disc||0))}</div><div class="fs"><button type="button" class="row" data-a="delline"><b class="danger">Qatorni oʻchirish</b></button></div>`,'Saqlash');
@@ -665,13 +665,17 @@ async function submitSheet(){
     if(v.cost!==''&&+v.cost>=0&&+v.cost!==costAt(id,TODAY)){const had=(COST.get(id)||[]).length;await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:had?TODAY:(firstDate(id)||TODAY),at:Date.now()})}
     if(v.stock!==''&&+v.stock>=0&&+v.stock!==stockOf(id))await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'',at:Date.now()});
     toast('Saqlandi');
+  }else if(k.k==='draft'){
+    const dd=S.drafts.find(z=>z.id===k.id);if(!dd)return;if(!v.pid){toast('Mahsulotni tanlang');return}
+    closeSheet();const rn=await resolveDrafts(v.pid,dd.name);toast(`${rn} ta qator savdoga qoʻshildi`);
   }else if(k.k==='new'){
     const name=String(v.name||'').trim();if(!name){toast('Mahsulot nomini yozing');return}
     if([...S.products.values()].some(p=>String(p.name).trim().toLowerCase()===name.toLowerCase())){toast('Bunday mahsulot allaqachon bor');return}
     const id=nid('p'),d={name,archived:false,min:0};if(v.sell!=='')d.sell=+v.sell;closeSheet();await save('products/'+id,d);
-    if(v.cost!=='')await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:TODAY,at:Date.now()});
+    const dd=S.drafts.filter(x=>normName(x.name)===normName(name)),df=dd.flatMap(x=>dItems(x).map(i=>i.date)).sort()[0];
+    if(v.cost!=='')await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:df&&df<TODAY?df:TODAY,at:Date.now()});
     if(v.stock!=='')await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'Boshlangʻich sanoq',at:Date.now()});
-    toast('Mahsulot qoʻshildi');
+    const rn=await resolveDrafts(id,name);toast(rn?`Mahsulot qoʻshildi · ${rn} ta qator savdoga qoʻshildi`:'Mahsulot qoʻshildi');
   }else if(k.k==='impw'){
     const pw=String(v.pw||'');if(!pw){toast('Parolni kiriting');return}
     IMP.pw=pw;try{localStorage.setItem('savdo_fpw',pw)}catch(x){}
@@ -749,6 +753,7 @@ document.addEventListener('click',async e=>{
   if(d.day){push({k:'day',d:d.day});return}
   if(d.store!==undefined){if(ui.tab==='home'&&!ui.stack.length){}push({k:'store',loc:d.loc,st:d.store});return}
   if(d.prod){prodSheet(d.prod);return}
+  if(d.draft!==undefined){haptic();draftSheet(d.draft);return}
   if(d.debt){if(canWrite)debtSheet(d.debt);return}
   if(d.esn!==undefined){if(canWrite)storeSheet(d.esl,d.esn);return}
   if(d.payid){const p=(S.payments||[]).find(z=>z.id===d.payid);if(p&&canWrite)openSheet({k:'payinfo',id:p.id},`<h2>${esc(p.name)}</h2><p>${dS(p.date)} ${parse(p.date).getFullYear()}</p>`,`<div class="fs"><div class="row" style="cursor:default"><span><b>Olingan summa</b></span><span class="r"><b class="num">${money(+p.amount||0)} soʻm</b></span></div></div><div class="fs"><button type="button" class="row" data-a="delpay"><b class="danger">Toʻlovni bekor qilish</b><small>Summa qarzga qaytariladi</small></button></div>`);return}
@@ -766,6 +771,8 @@ document.addEventListener('click',async e=>{
     try{if(x){const{id:_,...o}=x;await save('debts/'+x.id,{...o,pre:(+x.pre||0)+(+x.post||0)+(+p.amount||0),post:0,as_of:TODAY,at:Date.now()})}
       else await save('debts/'+p.debt,{name:p.name,loc:'Boshqa',pre:+p.amount||0,post:0,note:'',as_of:TODAY,at:Date.now()});
       await save('payments/'+p.id,null);toast('Toʻlov bekor qilindi')}catch(e){fail(e)}}
+  else if(a==='draftnew'&&k&&k.k==='draft'){const dd=S.drafts.find(z=>z.id===k.id);closeSheet();if(dd)setTimeout(()=>newProdSheet(dd.name),260)}
+  else if(a==='deldraft'&&k&&k.k==='draft'){const id=k.id;closeSheet();await removeDoc('drafts',id,'Qoralama oʻchirildi')}
   else if(a==='deldebt'&&k){const id=k.id;closeSheet();await removeDoc('debts',id,'Qarz oʻchirildi')}
   else if(a==='rename')rename(t);
   else if(a==='additem'){$('#items').insertAdjacentHTML('beforeend',itemHtml())}
@@ -822,6 +829,10 @@ try{IMP.pw=localStorage.getItem('savdo_fpw')||''}catch(e){}
 const bonusOk=q=>q>=11&&q%11===0;
 const lineCalc=l=>{const bonus=l.b&&bonusOk(l.qty)?l.qty/11:0,amt=Math.round(l.price*l.qty*(l.d?0.97:1));return{bonus,amt,units:l.qty+bonus}};
 const orderTot=o=>o.lines.reduce((s,l)=>s+lineCalc(l).amt,0);
+const orderTotM=o=>o.lines.reduce((s,l)=>s+(l.pid?lineCalc(l).amt:0),0);
+const dItems=d=>Array.isArray(d.items)?d.items:[];
+const dAmt=d=>dItems(d).reduce((s,i)=>s+Math.round((+i.price||0)*(+i.qty||0)*(i.disc?0.97:1)),0);
+const dId=name=>'d-'+slug(name).slice(0,60);
 const sidOf=(date,loc)=>date+'_'+slug(loc);
 function openImport(){IMP={files:[],busy:'',err:'',pw:IMP.pw};push({k:'import'})}
 function guessLoc(path,orders){
@@ -878,8 +889,8 @@ const isDup=(f,o)=>{if(!f.loc)return false;const s=S.ships.get(sidOf(f.date,f.lo
 const chk=(attrs,on,label,dis)=>`<label class="ic${dis?' off':''}"><input type="checkbox" ${attrs}${on?' checked':''}${dis?' disabled':''}>${label}</label>`;
 function impState(){
   let n=0,sum=0,miss=0,noloc=0;
-  for(const f of IMP.files)for(const o of f.orders)if(o.on){n++;sum+=orderTot(o);if(!f.loc)noloc++;if(o.lines.some(l=>!l.pid))miss++}
-  return{n,sum,miss,noloc,ok:!!n&&!miss&&!noloc,txt:n?`Qoʻshish · ${n} ta buyurtma · ${money(sum)} soʻm`:'Buyurtma tanlanmagan'};
+  for(const f of IMP.files)for(const o of f.orders)if(o.on){n++;sum+=orderTotM(o);if(!f.loc)noloc++;miss+=o.lines.filter(l=>!l.pid).length}
+  return{n,sum,miss,noloc,ok:!!n&&!noloc,txt:n?`Qoʻshish · ${n} ta buyurtma · ${money(sum)} soʻm`:'Buyurtma tanlanmagan'};
 }
 function importScreen(){
   if(IMP.busy)return card('',`<div class="empty">${esc(IMP.busy)}</div>`);
@@ -893,35 +904,56 @@ function importScreen(){
     const cnt=f.orders.filter(o=>o.on).length;
     h+=`<div class="sec"><span>${esc(f.name)}</span><select data-floc="${fi}" aria-label="Joy" style="border:0;background:none;color:${f.loc?'var(--pri)':'var(--bad)'};font-weight:500;font-size:14px"><option value="">Joyni tanlang</option>${LOC_ORDER.map(l=>`<option${f.loc===l?' selected':''}>${esc(l)}</option>`).join('')}</select></div><div class="fs" style="margin:0 0 8px"><label class="f"><span>Sana${f.hdr.length&&!f.hdr.includes(f.date)?` <small style="color:var(--warn)">(fayl ichida: ${f.hdr.map(d=>dS(d)).join(', ')})</small>`:''}</span><input type="date" data-fdate="${fi}" value="${f.date}" style="text-align:right"></label></div>`;
     f.orders.forEach((o,oi)=>{
-      const dup=isDup(f,o),el=o.lines.filter(l=>bonusOk(l.qty)),allB=el.length&&el.every(l=>l.b),allD=o.lines.every(l=>l.d),tot=orderTot(o),bad=o.lines.some(l=>!l.pid);
+      const dup=isDup(f,o),el=o.lines.filter(l=>bonusOk(l.qty)),allB=el.length&&el.every(l=>l.b),allD=o.lines.every(l=>l.d),tot=orderTotM(o),dn=o.lines.filter(l=>!l.pid).length,bad=o.lines.some(l=>!l.pid);
       const isNew=f.loc&&!LINES.some(x=>x.loc===f.loc&&String(x.store).trim().toUpperCase()===o.store.toUpperCase());
       h+=`<section class="card" style="${o.on?'':'opacity:.55'}"><div class="ch"><label style="display:flex;align-items:center;gap:8px;min-width:0"><input type="checkbox" data-ie="${fi}|${oi}"${o.on?' checked':''}><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.store)}</b></label><span class="num">${money(tot)}</span></div>
-      <div style="padding:0 16px 8px;color:var(--sub);font-size:13px">${dS(f.date)} ${f.date.slice(0,4)} · buyurtma ${o.ord||'—'}${isNew?' · <span style="color:var(--warn)">yangi doʻkon</span>':''}${dup?' · <span style="color:var(--warn)">bazada bor</span>':''}</div>
+      <div style="padding:0 16px 8px;color:var(--sub);font-size:13px">${dS(f.date)} ${f.date.slice(0,4)} · buyurtma ${o.ord||'—'}${isNew?' · <span style="color:var(--warn)">yangi doʻkon</span>':''}${dup?' · <span style="color:var(--warn)">bazada bor</span>':''}${dn?` · <span style="color:var(--warn)">${dn} qator qoralamaga</span>`:''}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px">${chk(`data-ib="${fi}|${oi}"`,allB,'11+1',!el.length)}${chk(`data-id="${fi}|${oi}"`,allD,'3% chegirma')}</div>`+
-      o.lines.map((l,li)=>{const c=lineCalc(l),k=`${fi}|${oi}|${li}`;return`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto"><span><b${l.pid?'':' style="color:var(--bad)"'}>${esc(l.pid?(S.products.get(l.pid)||{}).name||l.name:l.name)}</b><small>${money(l.price)} × ${l.qty}${c.bonus?` <b style="display:inline;color:var(--good)">+${c.bonus}</b>`:''}${l.d?' · −3%':''}</small>${l.pid?'':`<select data-lp="${k}" style="margin-top:6px;max-width:100%"><option value="">Mahsulotni tanlang</option>${[...S.products].filter(([,p])=>!p.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join('')}</select>`}</span><span class="r"><b class="num">${money(c.amt)}</b><span style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px">${bonusOk(l.qty)?chk(`data-lb="${k}"`,l.b,'11+1'):''}${chk(`data-ld="${k}"`,l.d,'3%')}</span></span></div>`}).join('')+`</section>`;
+      o.lines.map((l,li)=>{const c=lineCalc(l),k=`${fi}|${oi}|${li}`;return`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto"><span><b${l.pid?'':' style="color:var(--warn)"'}>${esc(l.pid?(S.products.get(l.pid)||{}).name||l.name:l.name)}</b><small>${money(l.price)} × ${l.qty}${c.bonus?` <b style="display:inline;color:var(--good)">+${c.bonus}</b>`:''}${l.d?' · −3%':''}</small>${l.pid?'':`<select data-lp="${k}" style="margin-top:6px;max-width:100%"><option value="">Qoralamaga saqlash</option>${[...S.products].filter(([,p])=>!p.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}</option>`).join('')}</select>`}</span><span class="r"><b class="num">${money(c.amt)}</b><span style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px">${bonusOk(l.qty)?chk(`data-lb="${k}"`,l.b,'11+1'):''}${chk(`data-ld="${k}"`,l.d,'3%')}</span></span></div>`}).join('')+`</section>`;
     });
   });
-  return h+`<div class="savebar"><button class="mb tgm" data-a="impsave"${ok?'':' disabled style="opacity:.5"'}>${esc(txt)}</button>${miss?`<div class="empty" style="padding:6px;color:var(--bad)">${miss} ta buyurtmada mahsulot topilmadi</div>`:''}${noloc?`<div class="empty" style="padding:6px;color:var(--bad)">Joyni tanlang</div>`:''}</div>`;
+  return h+`<div class="savebar"><button class="mb tgm" data-a="impsave"${ok?'':' disabled style="opacity:.5"'}>${esc(txt)}</button>${miss?`<div class="empty" style="padding:6px">${miss} ta qator roʻyxatda yoʻq mahsulot — qoralamaga saqlanadi</div>`:''}${noloc?`<div class="empty" style="padding:6px;color:var(--bad)">Joyni tanlang</div>`:''}</div>`;
 }
 async function importSave(){
-  const prev=new Map(),by=new Map();
+  const prev=new Map(),by=new Map(),dn=new Map(),dprev=new Map();
   for(const f of IMP.files)for(const o of f.orders){
     if(!o.on)continue;const sid=sidOf(f.date,f.loc);
-    if(!by.has(sid))by.set(sid,{date:f.date,loc:f.loc,src:f.name,lines:[]});
-    for(const l of o.lines){const c=lineCalc(l);by.get(sid).lines.push({store:o.store,ord:o.ord,pid:l.pid,price:l.price,qty:l.qty,...(c.bonus?{bonus:c.bonus}:{}),...(l.d?{disc:3}:{})})}
+    for(const l of o.lines){const c=lineCalc(l),base={store:o.store,ord:o.ord,price:l.price,qty:l.qty,...(c.bonus?{bonus:c.bonus}:{}),...(l.d?{disc:3}:{})};
+      if(l.pid){if(!by.has(sid))by.set(sid,{date:f.date,loc:f.loc,src:f.name,lines:[]});by.get(sid).lines.push({...base,pid:l.pid})}
+      else{const k=normName(l.name);if(!dn.has(k))dn.set(k,{name:String(l.name).replace(/\s+/g,' ').trim(),items:[]});dn.get(k).items.push({...base,loc:f.loc,date:f.date,src:f.name})}}
   }
-  let n=0,amt=0;
+  let amt=0,nd=0;
   try{
     for(const[sid,g]of by){
       const ex=S.ships.get(sid);prev.set(sid,ex?clone(ex):null);
       await save('shipments/'+sid,{date:g.date,location:g.loc,source:ex?ex.source||g.src:g.src,lines:[...(ex?clone(ex.lines||[]):[]),...g.lines]});
-      n+=g.lines.length;
     }
-    IMP.files.forEach(f=>f.orders.forEach(o=>{if(o.on)amt+=orderTot(o)}));
+    for(const[k,g]of dn){
+      const ex=S.drafts.find(d=>normName(d.name)===k),id=ex?ex.id:(S.drafts.some(d=>d.id===dId(g.name))?dId(g.name)+nid('').slice(0,4):dId(g.name));
+      const old=ex?dItems(ex):[],key=i=>[i.date,i.loc,i.store,i.ord,i.price,i.qty].join('|'),have=new Set(old.map(key)),add=g.items.filter(i=>!have.has(key(i)));
+      if(!add.length)continue;
+      dprev.set(id,ex?(({id:_,...o})=>clone(o))(ex):null);nd+=add.length;
+      await save('drafts/'+id,{name:ex?ex.name:g.name,items:[...clone(old),...add],at:Date.now()});
+    }
+    IMP.files.forEach(f=>f.orders.forEach(o=>{if(o.on)amt+=orderTotM(o)}));
     const cnt=IMP.files.reduce((s,f)=>s+f.orders.filter(o=>o.on).length,0);
     IMP={files:[],busy:'',err:'',pw:IMP.pw};ui.stack=[];ui.tab='sales';render();
-    toast(`${cnt} ta buyurtma qoʻshildi · ${money(amt)} soʻm`,async()=>{try{for(const[sid,p]of prev)await save('shipments/'+sid,p);toast('Bekor qilindi')}catch(e){fail(e)}});
+    toast(`${cnt} ta buyurtma qoʻshildi${amt?' · '+money(amt)+' soʻm':''}${nd?` · ${nd} ta qator qoralamada`:''}`,async()=>{try{for(const[sid,p]of prev)await save('shipments/'+sid,p);for(const[id,p]of dprev)await save('drafts/'+id,p);toast('Bekor qilindi')}catch(e){fail(e)}});
   }catch(e){fail(e)}
+}
+/* move saved draft lines into the shipments once their product exists */
+async function resolveDrafts(pid,name){
+  const key=normName(name),ds=S.drafts.filter(d=>normName(d.name)===key);if(!ds.length)return 0;
+  const by=new Map();let n=0;
+  for(const d of ds)for(const it of dItems(d)){const sid=sidOf(it.date,it.loc);if(!by.has(sid))by.set(sid,{date:it.date,loc:it.loc,src:it.src,lines:[]});const{date,loc,src,...ln}=it;by.get(sid).lines.push({...ln,pid});n++}
+  for(const[sid,g]of by){const ex=S.ships.get(sid);await save('shipments/'+sid,{date:g.date,location:g.loc,source:ex?ex.source||g.src:g.src,lines:[...(ex?clone(ex.lines||[]):[]),...g.lines]})}
+  for(const d of ds)await save('drafts/'+d.id,null);
+  return n;
+}
+function draftSheet(id){
+  const d=S.drafts.find(x=>x.id===id);if(!d)return;const its=dItems(d);
+  openSheet({k:'draft',id},`<h2>${esc(d.name)}</h2><p>${its.length} ta qator · ${money(dAmt(d))} soʻm · qoralamada</p>`,
+  `<div class="empty" style="padding:4px 16px 12px;text-align:left">Bu mahsulot hali roʻyxatda yoʻq. Uni qoʻshsangiz, qatorlar savdoga avtomatik qoʻshiladi.</div><div class="fs"><button type="button" class="row" data-a="draftnew"><b style="color:var(--pri)">Yangi mahsulot sifatida qoʻshish</b></button></div><div class="fs">${fld('Mavjud mahsulotga',`<select name="pid"><option value="">Tanlang</option>${[...S.products].filter(([,p])=>!p.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([pid,p])=>`<option value="${esc(pid)}">${esc(p.name)}</option>`).join('')}</select>`)}</div><div class="fs"><button type="button" class="row" data-a="deldraft"><b class="danger">Qoralamani oʻchirish</b></button></div>`,'Mavjud mahsulotga biriktirish');
 }
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
@@ -944,7 +976,7 @@ document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest(
 
 /* ---------- data: Supabase Edge Function, signed by Telegram ---------- */
 const API=(window.APP_CONFIG||{}).api||'';
-const CACHE={products:new Map(),costs:new Map(),stock:new Map(),shipments:new Map(),debts:new Map(),payments:new Map()},SUBS={};
+const CACHE={products:new Map(),costs:new Map(),stock:new Map(),shipments:new Map(),debts:new Map(),payments:new Map(),drafts:new Map()},SUBS={};
 let LOADED=false,lastLoad=0;
 const snapOf=c=>({docs:[...CACHE[c]].map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false,hasPendingWrites:false}});
 const emit=c=>{const s=SUBS[c];if(s)s[0](snapOf(c))};
