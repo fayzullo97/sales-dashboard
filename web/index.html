@@ -457,7 +457,8 @@ function dayScreen(d){
   const a=tally(ls);let h=card('',`<div class="hero"><p>${dL(d)}</p><div class="big num">${money(a.rev)}<span> soʻm</span></div><p>${plural(a.orders.size,'buyurtma')} · ${money(a.units)} dona${a.cov?' · foyda '+money(a.prof):''}</p></div>`);
   for(const[loc,ll]of[...group(ls,l=>l.loc)].sort(byLoc)){const k='l|'+d+'|'+loc;
     h+=`<section class="card"><details data-g="${esc(k)}"${ui.shut.has(k)?'':' open'}><summary class="row lgh"><span><b>${esc(loc)}</b></span><span class="r num">${money(sumAmt(ll))}</span></summary>${[...group(ll,l=>l.store)].sort((x,y)=>(x[1][0].ord||999)-(y[1][0].ord||999)).map(([st,sl])=>{const k2='s|'+d+'|'+loc+'|'+st;
-      return`<details data-k="${esc(k2)}"${ui.open.has(k2)?' open':''}><summary class="row"><span><b>${sl[0].ord?sl[0].ord+'. ':''}${esc(st)}</b><small>${plural(sl.length,'mahsulot')} · ${money(sl.reduce((s,l)=>s+l.units,0))} dona</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button></div></details>`}).join('')}</details></section>`}
+      return`<details data-k="${esc(k2)}"${ui.open.has(k2)?' open':''}><summary class="row"><span><b>${sl[0].ord?sl[0].ord+'. ':''}${esc(st)}</b><small>${plural(sl.length,'mahsulot')} · ${money(sl.reduce((s,l)=>s+l.units,0))} dona</small></span><span class="r num">${money(sumAmt(sl))}</span></summary><div class="lines">${sl.map(lineBtn).join('')}<button class="add" data-addto="${esc(d)}|${esc(loc)}|${esc(st)}"><i class="ri-add-circle-line"></i>Mahsulot qoʻshish</button>${canWrite?`<button class="add danger" data-delord="${esc(sl[0].sid)}" data-st="${esc(st)}"><i class="ri-delete-bin-6-line"></i>Buyurtmani oʻchirish</button>`:''}</div></details>`}).join('')}</details></section>`}
+  if(canWrite)h+=`<section class="card"><button class="row" data-a="delday"><b class="danger">Shu kun savdosini oʻchirish</b></button></section>`;
   return h;
 }
 function storeScreen(loc,st){
@@ -644,6 +645,16 @@ function dFind(q){
   r.innerHTML=l.length?l.map(d=>`<button type="button" class="row" data-pick="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(d.loc)}</small></span><span class="r"><b class="num">${money((+d.pre||0)+(+d.post||0))}</b></span></button>`).join(''):'<div class="empty" style="padding:14px">Topilmadi</div>';
   r.hidden=false;
 }
+function delDaySheet(day){
+  const ls=LINES.filter(l=>l.date===day);if(!ls.length)return;
+  openSheet({k:'delday',d:day},`<h2>Kunlik savdoni oʻchirish</h2><p>${dL(day)}</p>`,`<div class="empty" style="padding:4px 16px 12px;text-align:left">${plural(ls.length,'qator')} · ${money(sumAmt(ls))} soʻm butunlay oʻchiriladi. Xato boʻlsa, xabardagi "Qaytarish" tugmasidan foydalaning.</div>`,'Oʻchirish');
+}
+async function delDay(day){
+  const prev=[...S.ships].filter(([,s])=>s.date===day).map(([id,s])=>[id,clone(s)]);if(!prev.length)return;
+  try{for(const[id]of prev)await save('shipments/'+id,null);
+    const top=ui.stack[ui.stack.length-1];if(top&&top.k==='day'&&top.d===day)back();
+    toast('Kunlik savdo oʻchirildi',()=>Promise.all(prev.map(([id,s])=>save('shipments/'+id,s))).catch(fail))}catch(e){fail(e)}
+}
 function newProdSheet(nm){openSheet({k:'new'},'<h2>Yangi mahsulot</h2>',`<div class="fs"><label class="f wide"><input name="name" maxlength="120" value="${esc(nm||'')}" placeholder="Nomi, masalan RAYYON PRO shampun 1000ml" style="text-align:left"></label></div><div class="fs">${fld('Tannarx, soʻm',numIn('cost','','Ixtiyoriy'))}${fld('Sotuv narxi, soʻm',numIn('sell','','Ixtiyoriy'))}${fld('Omborda, dona',numIn('stock','','Ixtiyoriy',1))}</div>`,'Qoʻshish')}
 function lineSheet(sid,i){
   const s=S.ships.get(sid),l=s&&s.lines&&s.lines[i];if(!l)return;const name=(S.products.get(l.pid)||{}).name||l.name||'Mahsulot';
@@ -665,6 +676,8 @@ async function submitSheet(){
     if(v.cost!==''&&+v.cost>=0&&+v.cost!==costAt(id,TODAY)){const had=(COST.get(id)||[]).length;await save('costs/'+nid('c'),{pid:id,price:+v.cost,from:had?TODAY:(firstDate(id)||TODAY),at:Date.now()})}
     if(v.stock!==''&&+v.stock>=0&&+v.stock!==stockOf(id))await save('stock/'+nid('s'),{pid:id,kind:'count',qty:+v.stock,date:TODAY,note:'',at:Date.now()});
     toast('Saqlandi');
+  }else if(k.k==='delday'){
+    closeSheet();await delDay(k.d);
   }else if(k.k==='draft'){
     const dd=S.drafts.find(z=>z.id===k.id);if(!dd)return;if(!v.pid){toast('Mahsulotni tanlang');return}
     closeSheet();const rn=await resolveDrafts(v.pid,dd.name);toast(`${rn} ta qator savdoga qoʻshildi`);
@@ -753,6 +766,8 @@ document.addEventListener('click',async e=>{
   if(d.day){push({k:'day',d:d.day});return}
   if(d.store!==undefined){if(ui.tab==='home'&&!ui.stack.length){}push({k:'store',loc:d.loc,st:d.store});return}
   if(d.prod){prodSheet(d.prod);return}
+  if(d.delord!==undefined){haptic('warn');const s=S.ships.get(d.delord);if(s)setLines(d.delord,s,(s.lines||[]).filter(l=>l.store!==d.st),'Buyurtma oʻchirildi');return}
+  if(d.a==='delday'){const top=ui.stack[ui.stack.length-1];if(top&&top.k==='day')delDaySheet(top.d);return}
   if(d.draft!==undefined){haptic();draftSheet(d.draft);return}
   if(d.debt){if(canWrite)debtSheet(d.debt);return}
   if(d.esn!==undefined){if(canWrite)storeSheet(d.esl,d.esn);return}
